@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2550B8">
+<meta name="description" content="Календарь смен и расчёт дневного заработка по категориям изделий. Работает без интернета.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Смена и выработка</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: табель-календарь слева, панель выбранного дня и итоги месяца справа; на телефоне — одна колонка, день открывается снизу */
+:root{
+  --bg:#ECEFF3; --surface:#FFFFFF; --surface-2:#F5F7FA; --ink:#15202B; --muted:#5B6877; --line:#D3DAE2;
+  --accent:#2550B8; --accent-ink:#FFFFFF; --accent-soft:#E2E9F8;
+  --ok:#1E7F4E; --warn:#A86200; --bad:#B53A4B;
+  --sh-M:#F0B400; --sh-M-ink:#3A2B00; --sh-M-soft:#FFF3CC;
+  --sh-D:#E2731C; --sh-D-ink:#FFFFFF; --sh-D-soft:#FCE3CF;
+  --sh-N:#4B3FB0; --sh-N-ink:#FFFFFF; --sh-N-soft:#E6E3F8;
+  --sh-S:#0D8578; --sh-S-ink:#FFFFFF; --sh-S-soft:#D7F0EC;
+  --sh-O:#C5CDD6; --sh-O-ink:#3D4955; --sh-O-soft:#F1F3F6;
+  --sh-V:#3D9A4E; --sh-V-ink:#FFFFFF; --sh-V-soft:#DDF1E0;
+  --sh-B:#C4475A; --sh-B-ink:#FFFFFF; --sh-B-soft:#F8DFE3;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1419; --surface:#18202A; --surface-2:#1F2833; --ink:#E6EBF1; --muted:#98A5B3; --line:#2C3743;
+  --accent:#7FA2F2; --accent-ink:#0D1525; --accent-soft:#1F2C47;
+  --ok:#5CC48C; --warn:#E6A445; --bad:#EE7B8C;
+  --sh-M:#E8AE00; --sh-M-ink:#2A1F00; --sh-M-soft:#3A3010;
+  --sh-D:#F08A3C; --sh-D-ink:#2A1200; --sh-D-soft:#40281A;
+  --sh-N:#8174E6; --sh-N-ink:#0E0B24; --sh-N-soft:#2A2652;
+  --sh-S:#2BB3A3; --sh-S-ink:#03201C; --sh-S-soft:#143A36;
+  --sh-O:#4A5664; --sh-O-ink:#D5DCE4; --sh-O-soft:#222B35;
+  --sh-V:#5CBF6D; --sh-V-ink:#082210; --sh-V-soft:#1B3A22;
+  --sh-B:#E8738A; --sh-B-ink:#2A0910; --sh-B-soft:#45202A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1419; --surface:#18202A; --surface-2:#1F2833; --ink:#E6EBF1; --muted:#98A5B3; --line:#2C3743;
+  --accent:#7FA2F2; --accent-ink:#0D1525; --accent-soft:#1F2C47;
+  --ok:#5CC48C; --warn:#E6A445; --bad:#EE7B8C;
+  --sh-M:#E8AE00; --sh-M-ink:#2A1F00; --sh-M-soft:#3A3010;
+  --sh-D:#F08A3C; --sh-D-ink:#2A1200; --sh-D-soft:#40281A;
+  --sh-N:#8174E6; --sh-N-ink:#0E0B24; --sh-N-soft:#2A2652;
+  --sh-S:#2BB3A3; --sh-S-ink:#03201C; --sh-S-soft:#143A36;
+  --sh-O:#4A5664; --sh-O-ink:#D5DCE4; --sh-O-soft:#222B35;
+  --sh-V:#5CBF6D; --sh-V-ink:#082210; --sh-V-soft:#1B3A22;
+  --sh-B:#E8738A; --sh-B-ink:#2A0910; --sh-B-soft:#45202A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0}
+.sync{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.db i{background:var(--ok)} .sync.local i{background:var(--warn)}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--accent-soft);border-radius:var(--r);padding:10px 14px;font-size:14px}
+.banner b{font-weight:700}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:15px;margin:0 0 12px;letter-spacing:.01em}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+
+/* month bar */
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.monthbar .mname{font-family:var(--f-display);font-size:20px;font-weight:700;text-transform:capitalize;min-width:0}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:36px;height:36px;display:inline-grid;place-items:center;font-size:18px;line-height:1}
+.iconbtn:hover{background:var(--surface-2)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;font-size:14px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* brush */
+.brush{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;font-size:13px}
+.brush .label{margin-right:4px}
+
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px 5px 6px;font-size:13px;font-weight:600}
+.chip .dot{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;font-family:var(--f-mono)}
+.chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.chip.plain{padding:5px 11px}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;padding:2px 6px}
+.dow.we{color:var(--bad)}
+.day{position:relative;min-height:88px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.day:hover{border-color:var(--muted)}
+.day.out{opacity:.38}
+.day.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.day .band{height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.day .sl{display:none}
+.day .band .m{font-family:var(--f-mono);font-size:10px;opacity:.85}
+.day .d{font-family:var(--f-mono);font-size:15px;font-weight:600;padding:4px 7px 0}
+.day.today .d::after{content:"сегодня";font-family:var(--f-body);font-size:10px;font-weight:700;color:var(--accent);margin-left:6px;vertical-align:2px}
+.day .inc{margin-top:auto;padding:0 7px 6px;font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--ok);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day .inc.ex{color:var(--muted)}
+.day .need{margin-top:auto;padding:0 7px 6px;font-size:11px;color:var(--warn);font-weight:600}
+@media (max-width:560px){
+  .day{min-height:64px}
+  .day .band{height:18px;padding:0 4px;font-size:10px}
+  .day .band .full{display:none}
+  .day .sl{display:inline}
+  .day .d{font-size:13px;padding:2px 5px 0}
+  .day.today .d::after{content:"•";font-size:14px;margin-left:2px}
+  .day .inc{font-size:10px;padding:0 4px 4px}
+  .day .need{font-size:10px;padding:0 4px 4px}
+  .cal{gap:3px}
+}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* side */
+.side{display:flex;flex-direction:column;gap:18px;min-width:0}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.dayhead .t{font-family:var(--f-display);font-weight:700;font-size:17px}
+.shiftpick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.entries{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.entry{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.entry .n{font-weight:700}
+.entry .f{grid-column:1/-1;font-family:var(--f-mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.entry .s{font-family:var(--f-mono);font-weight:600;color:var(--ok)}
+.entry .acts{grid-column:1/-1;display:flex;gap:4px;margin-top:4px}
+.entry .acts button{font-size:12px;padding:3px 8px}
+.tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--surface-2);color:var(--muted);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.daytotal{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+.daytotal .v{font-family:var(--f-mono);font-size:20px;font-weight:600}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi .big{grid-column:1/-1}
+.kpi .v{font-family:var(--f-mono);font-weight:600;font-size:16px}
+.kpi .big .v{font-size:28px;letter-spacing:-.02em}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:13px}
+.bar .track{grid-column:1/-1;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.bar .track i{display:block;height:100%;background:var(--accent);border-radius:3px}
+
+/* schedule tab */
+.sched{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.sched{grid-template-columns:minmax(0,1fr)}}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.preset{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.preset[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.preset .pn{font-weight:700;font-size:14px}
+.seq{display:flex;flex-wrap:wrap;gap:3px}
+.seq i{width:18px;height:18px;border-radius:4px;font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center;font-family:var(--f-mono)}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field input,.field select{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.row>.field{flex:1 1 140px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.check input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.hint{font-size:13px;color:var(--muted)}
+.customseq{display:flex;flex-wrap:wrap;gap:4px;min-height:34px;border:1px dashed var(--line);border-radius:8px;padding:6px;align-items:center}
+.customseq button{border:0;width:26px;height:26px;border-radius:5px;font-weight:700;font-size:12px;font-family:var(--f-mono)}
+.preview{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}
+.preview div{aspect-ratio:1;border-radius:4px;font-size:10px;display:grid;place-items:center;font-family:var(--f-mono);font-weight:600;max-width:100%}
+
+/* categories tab */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+@media (max-width:400px){.cats{grid-template-columns:minmax(0,1fr)}}
+.cat{display:flex;flex-direction:column;gap:12px}
+.cat .head{display:flex;gap:8px;align-items:center}
+.cat .head input{font-weight:700;font-size:16px;border:1px solid transparent;background:none;padding:4px 6px;border-radius:6px;flex:1;min-width:0}
+.cat .head input:hover,.cat .head input:focus{border-color:var(--line);background:var(--surface-2)}
+.ktable{width:100%;border-collapse:collapse;font-size:14px}
+.ktable th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:4px}
+.ktable td{padding:3px 4px}
+.ktable input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 8px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.ktable .x{border:0;background:none;color:var(--muted);font-size:18px;width:28px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(10,15,22,.5);display:grid;place-items:center;z-index:50;padding:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.modal{background:var(--surface);border-radius:16px;width:min(480px,100%);max-height:calc(100% - 20px);overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+@media (max-width:560px){
+  .overlay{place-items:end center;padding:0}
+  .modal{width:100%;border-radius:16px 16px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+}
+.modal h3{font-family:var(--f-display);font-weight:700;font-size:18px;margin:0;text-wrap:balance}
+.steps{font-size:12px;color:var(--muted);font-weight:600}
+.catlist{display:flex;flex-direction:column;gap:8px}
+.catbtn{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 14px;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.catbtn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.catbtn .meta{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.search{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;width:100%}
+.field textarea{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;width:100%;resize:vertical;font-size:13px;line-height:1.5}
+.catlist{max-height:50vh;overflow:auto}
+.qty{font-family:var(--f-mono);font-size:28px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:100%;background:var(--surface-2)}
+.calc{background:var(--surface-2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.calc .r{display:flex;justify-content:space-between;gap:10px}
+.calc .r span:last-child{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.calc .formula{font-family:var(--f-mono);font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;overflow-wrap:anywhere}
+.calc .res{font-family:var(--f-mono);font-size:26px;font-weight:600;color:var(--ok);text-align:right}
+.mact{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:60;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:no-preference){.day,.btn,.chip,.preset{transition:background .12s,border-color .12s,box-shadow .12s}}
+</style>
+
+<div class="wrap" id="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Смена и выработка</h1>
+      <span class="sync" id="sync"><i></i><span>загрузка…</span></span>
+      <button class="btn primary" id="installBtn" hidden>Установить приложение</button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="cal" aria-selected="true">Календарь</button>
+      <button role="tab" data-tab="sched" aria-selected="false">График смен</button>
+      <button role="tab" data-tab="cats" aria-selected="false">Категории</button>
+      <button role="tab" data-tab="data" aria-selected="false">Данные</button>
+    </nav>
+  </header>
+  <div id="banner"></div>
+  <main id="view"></main>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(() => {
+'use strict';
+const SH = {
+  M:{name:'Утро',short:'У',work:true},
+  D:{name:'День',short:'Д',work:true},
+  N:{name:'Ночь',short:'Н',work:true},
+  S:{name:'Сутки',short:'С',work:true},
+  O:{name:'Выходной',short:'В',work:false},
+  V:{name:'Отпуск',short:'О',work:false},
+  B:{name:'Больничный',short:'Б',work:false},
+};
+const SH_ORDER = ['M','D','N','S','O','V','B'];
+const PRESETS = [
+  {id:'62',  name:'6/2: 2 утра, 2 дня, 2 ночи', seq:['M','M','D','D','N','N','O','O']},
+  {id:'22d', name:'2/2 дневные', seq:['D','D','O','O']},
+  {id:'dnoo',name:'День / ночь / 2 вых.', seq:['D','N','O','O']},
+  {id:'2n2', name:'2 дня, 2 ночи, 4 вых.', seq:['D','D','N','N','O','O','O','O']},
+  {id:'33',  name:'3/3', seq:['D','D','D','O','O','O']},
+  {id:'52',  name:'5/2 (пн–пт)', seq:['D','D','D','D','D','O','O'], weekly:true},
+  {id:'s13', name:'Сутки через трое', seq:['S','O','O','O']},
+  {id:'custom', name:'Свой цикл', seq:null},
+];
+const MONTHS = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const DOW = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const DOW_FULL = ['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'];
+const RATE = 0.45;
+const IS_APP = !window.claude; // открыто как установленное приложение / обычный сайт, а не внутри Claude
+
+const nf2 = new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nf = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+const money = v => nf2.format(v||0) + ' ₽';
+const moneyShort = v => (v>=10000 ? new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(v) : nf2.format(v)) + ' ₽';
+const pad = n => String(n).padStart(2,'0');
+const key = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+const parseKey = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
+const keyOf = dt => key(dt.getFullYear(),dt.getMonth(),dt.getDate());
+const dayDiff = (a,b) => Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,9);
+const num = v => { const n = parseFloat(String(v).replace(',','.').replace(/\s/g,'')); return isFinite(n)?n:0; };
+const shDot = c => `background:var(--sh-${c});color:var(--sh-${c}-ink)`;
+
+/* ---------- state ---------- */
+const today = new Date();
+const TODAY = keyOf(today);
+
+// Данные из служебной записки (литейный цех). Пороги коэффициента — в штуках за смену.
+const MEMO = [
+  {id:'k1',name:'Категория №1',price:14.2,norm:550,t:[500,550,600,650,700],items:['Ск 200 Экран','Ск 220 Экран','Ск 200','Ск 220','Блин 220','Блин 240','Ковш 1л','Ковш 1.5л','Ковш 2л','Ск 200 МВ','Ск 220 МВ','Блин 210 МВ','Ковш 1л МВ','Ск 200 экр инд','Ск 220 экр инд','Ск 200 Пр','Ск 200 Инд','Ск 220 Инд','Блин 220 Инд','Блин 240 Инд','Ск 240 МВ','Ск 200 Пр Обл','Ск 220 Пр Обл','Ск 200 Пилот']},
+  {id:'k2',name:'Категория №2',price:16.1,norm:475,t:[425,475,525,575,625],items:['Ск 240 Экран','Ск 260 Экран','Ск 240','Ск 260','Ск 240 Солнце','Ск 260 Солнце','СГ 260','Ск 240 Экр Инд','Ск 260 Экр Инд','Ск 240 Пр','Ск 260 Пр','Ск 240 Инд','Ск 260 Инд','Ск 240 Пр Обл','Ск 260 Пр Обл','Ск 240 Пилот','Ск 260 Пилот','Ск 240 Инхаус','Ск 260 Инхаус','Блин 260','Блин 260 Инд','Ск 260 МВ','Ск 280 МВ']},
+  {id:'k3',name:'Категория №3',price:17.9,norm:430,t:[380,430,480,530,580],items:['Казан 4л','Ск 280 экран','Жар 240','Жар 260','Жар 280','Ск 280','Ск 280 солнце','СГ 280','Сотейник 240','Сотейник 260','Сотейник 280','Кастр 2л волна','Кастр 3л волна','Блин 240 МВ','Ск 280 экр инд','Ск 280 Пр','Жар 240 Инд','Жар 260 Инд','Жар 280 Инд','Кастр 2л Инд','Кастр 3л Инд','Ск 280 Инд','Ск 280 Пр Обл','Ск 280 Пилот','Ск 280 Инхаус']},
+  {id:'k4',name:'Категория №4',price:18.5,norm:400,t:[350,400,450,500,550],items:['Ск 300','Жар 260 Волна','Жар 280 Волна','Кастр 4л волна','СГ 260х260','СГ 280х280','Кастр 4л Инд']},
+  {id:'k5',name:'Категория №5',price:28.6,norm:290,t:[260,290,320,350,380],items:['Казан 6л','Казан 8л','Жар 300 Волна','Жар 320 Волна','Кастр 5л Волна','Кастр 7л Волна','Кастр 5л','Кастр 7л','Кастр 8л','Прот 280х280']},
+  {id:'k6',name:'Категория №6',price:29.9,norm:240,t:[220,240,241,260,280],items:['Казан 10л','Кастрюля 10л','Прот 320х320','Чудушница 350']},
+];
+const K_STEPS = [0.9,1,1.1,1.25,1.4];
+function memoCats(){
+  return MEMO.map(c=>({id:c.id,name:c.name,price:c.price,norm:c.norm,memo:true,items:[...c.items],
+    coefs:[{min:0,k:0.8}, ...c.t.map((m,i)=>({min:m,k:K_STEPS[i]}))]}));
+}
+function extraCats(){ return [{id:'zf',name:'Замена формы',price:710,norm:0,fixed:true,items:[],coefs:[{min:0,k:1}]}]; }
+const SEQ62 = ['M','M','D','D','N','N','O','O'];
+function defaultState(){
+  const y=today.getFullYear(), m=today.getMonth();
+  const st = {
+    v:5,
+    categories: memoCats().concat(extraCats()),
+    schedule:{}, entries:{},
+    gen:{preset:'62', custom:[...SEQ62], start:key(y,m,1), from:key(y,m,1), to:keyOf(new Date(y,m+3,0)), keepManual:true},
+    cycleUnset:true,
+  };
+  fillSchedule(st, SEQ62, parseKey(st.gen.start), parseKey(st.gen.from), parseKey(st.gen.to), false, false);
+  return st;
+}
+let S = null;
+
+function coefFor(cat, qty){
+  const pct = cat.norm>0 ? qty/cat.norm*100 : null;
+  const rows = [...(cat.coefs||[])].sort((a,b)=>a.min-b.min);
+  let k = rows.length ? rows[0].k : 1, from = rows.length ? rows[0].min : 0;
+  for (const r of rows) if (qty>=r.min){ k=r.k; from=r.min; }
+  return {k, pct, from};
+}
+function makeEntry(cat, qty, example, item){
+  if (cat.fixed){
+    const e = {id:uid(), cat:cat.id, catName:cat.name, qty, price:cat.price, fixed:true, k:1, pct:null, sum:Math.round(qty*cat.price*100)/100};
+    if (example) e.example = true;
+    return e;
+  }
+  const {k,pct} = coefFor(cat, qty);
+  const sum = Math.round(qty*cat.price*k*RATE*100)/100;
+  const e = {id:uid(), cat:cat.id, catName:cat.name, qty, price:cat.price, norm:cat.norm, pct:pct===null?null:Math.round(pct*10)/10, k, sum};
+  if (example) e.example = true;
+  if (item) e.item = item;
+  return e;
+}
+function dayTotal(k){ return (S.entries[k]||[]).reduce((a,e)=>a+e.sum,0); }
+
+function fillSchedule(st, seq, start, from, to, weekly, keepManual){
+  let n=0;
+  for (let d=new Date(from); d<=to; d.setDate(d.getDate()+1)){
+    const k = keyOf(d);
+    if (keepManual && st.schedule[k]?.manual) continue;
+    let code;
+    if (weekly){ code = seq[(d.getDay()+6)%7]; }
+    else { const i = dayDiff(start,d); code = seq[((i%seq.length)+seq.length)%seq.length]; }
+    st.schedule[k] = {shift:code};
+    n++;
+  }
+  return n;
+}
+
+/* ---------- storage: db (личные данные) с запасным вариантом в браузере ---------- */
+const LS_KEY = 'smena-state-v1';
+let dbRef = null, mode = 'local', saveTimer = null, saving = false, pendingSave = false, editedBeforeDb = false;
+function lsRead(){ try { const s = localStorage.getItem(LS_KEY); return s?JSON.parse(s):null; } catch(e){ return null; } }
+function lsWrite(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} }
+function save(){
+  lsWrite();
+  if (!dbRef){ editedBeforeDb = true; return; }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 500);
+}
+async function flush(){
+  if (saving){ pendingSave = true; return; }
+  saving = true;
+  try { await dbRef.set(JSON.parse(JSON.stringify(S))); setSync('db'); }
+  catch(e){ setSync('err'); }
+  saving = false;
+  if (pendingSave){ pendingSave=false; flush(); }
+}
+function setSync(m){
+  const el = document.getElementById('sync');
+  const txt = {db:'сохраняется в вашем аккаунте', local: IS_APP ? 'сохраняется на этом устройстве' : 'сохраняется только в этом браузере', err:'не удалось сохранить, повторим при следующем изменении', load:'загрузка…'}[m];
+  el.className = 'sync ' + (m==='db'?'db':m==='load'?'':'local');
+  el.lastElementChild.textContent = txt;
+}
+async function connectDb(){
+  try {
+    if (!window.claude?.use) { setSync('local'); return; }
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db || !user){ setSync('local'); return; }
+    const id = await user.id();
+    if (!id){ setSync('local'); return; }
+    const ref = db.doc(`data/users/${id}/calendar`);
+    const snap = await Promise.race([ref.get(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),10000))]);
+    dbRef = ref;
+    if (snap.exists && !editedBeforeDb){ S = migrate(snap.data()); lsWrite(); render(); setSync('db'); }
+    else { await flush(); }
+  } catch(e){ setSync('local'); }
+}
+function migrate(d){
+  const st = Object.assign(defaultStateShell(), d||{});
+  st.gen = Object.assign(defaultStateShell().gen, st.gen||{});
+  if (!(st.v>=2)){
+    // замена примерных категорий на данные из записки и переход на график 6/2
+    st.categories = st.categories.filter(c=>!c.example).concat(memoCats());
+    for (const k of Object.keys(st.entries)){ st.entries[k]=st.entries[k].filter(e=>!e.example); if(!st.entries[k].length) delete st.entries[k]; }
+    st.gen.preset='62'; st.gen.custom=[...SEQ62];
+    fillSchedule(st, SEQ62, parseKey(st.gen.start), parseKey(st.gen.from), parseKey(st.gen.to), false, true);
+    st.cycleUnset = true; st.v = 2; delete st.examples;
+  }
+  if (st.v<3){
+    // добавить категории №2 и №6, сохранив порядок по номеру
+    const have = new Set(st.categories.map(c=>c.id));
+    const all = memoCats();
+    all.forEach(c=>{ if (!have.has(c.id)) st.categories.push(c); });
+    const order = all.map(c=>c.id);
+    st.categories.sort((a,b)=>{ const ia=order.indexOf(a.id), ib=order.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); });
+    st.v = 3;
+  }
+  if (st.v<4){
+    // корректировка расценок: −0,1 ₽ от цифр записки; пересчитать уже внесённые дни
+    const OLD = {k1:14.3,k2:16.2,k3:18,k4:18.6,k5:28.7,k6:30};
+    const NEW = Object.fromEntries(memoCats().map(c=>[c.id,c.price]));
+    st.categories.forEach(c=>{ if (OLD[c.id]!==undefined && Math.abs(c.price-OLD[c.id])<1e-9) c.price = NEW[c.id]; });
+    for (const k of Object.keys(st.entries)) st.entries[k] = st.entries[k].map(e=>{
+      const c = st.categories.find(x=>x.id===e.cat);
+      if (!c || OLD[e.cat]===undefined || Math.abs(e.price-OLD[e.cat])>1e-9) return e;
+      const ne = makeEntry(c, e.qty, e.example, e.item); ne.id = e.id; return ne;
+    });
+    st.v = 4;
+  }
+  if (st.v<5){
+    if (!st.categories.some(c=>c.id==='zf')) st.categories.push(...extraCats());
+    st.v = 5;
+  }
+  st.categories.forEach(c=>{ if (!Array.isArray(c.items)) c.items=[]; });
+  return st;
+}
+function defaultStateShell(){
+  const y=today.getFullYear(), m=today.getMonth();
+  return {v:1,categories:[],schedule:{},entries:{},
+    gen:{preset:'62',custom:['M','M','D','D','N','N','O','O'],start:key(y,m,1),from:key(y,m,1),to:keyOf(new Date(y,m+3,0)),keepManual:true}};
+}
+
+/* ---------- UI state ---------- */
+let tab = 'cal';
+let viewY = today.getFullYear(), viewM = today.getMonth();
+let selKey = TODAY;
+let brush = null;
+try { const t = localStorage.getItem('smena-tab'); if (t && ['cal','sched','cats','data'].includes(t)) tab = t; } catch(e){}
+
+const $view = document.getElementById('view');
+function toast(msg){
+  const r = document.getElementById('toastRoot');
+  r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`;
+  clearTimeout(toast.t); toast.t = setTimeout(()=>{ r.innerHTML=''; }, 2200);
+}
+
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.tab===tab)));
+  renderBanner();
+  if (tab==='cal') renderCal();
+  else if (tab==='sched') renderSched();
+  else if (tab==='cats') renderCats();
+  else renderData();
+}
+function renderBanner(){
+  const b = document.getElementById('banner');
+  if (!S.cycleUnset){ b.innerHTML=''; return; }
+  b.innerHTML = `<div class="banner"><span><b>Укажите начало цикла.</b> График 6/2 заполнен условно, с 1-го числа. Выберите день, когда у вас первая утренняя смена, и заполните график заново.</span>
+    <span class="row" style="gap:6px"><button class="btn primary" data-act="go-sched">Настроить график</button><button class="btn ghost" data-act="dismiss-cycle">Скрыть</button></span></div>`;
+}
+/* ---------- calendar tab ---------- */
+function renderCal(){
+  const first = new Date(viewY, viewM, 1);
+  const lead = (first.getDay()+6)%7;
+  const start = new Date(viewY, viewM, 1-lead);
+  const daysInMonth = new Date(viewY, viewM+1, 0).getDate();
+  const cells = Math.ceil((lead+daysInMonth)/7)*7;
+  let html = '';
+  DOW.forEach((d,i)=> html += `<div class="dow${i>4?' we':''}">${d}</div>`);
+  for (let i=0;i<cells;i++){
+    const dt = new Date(start); dt.setDate(start.getDate()+i);
+    const k = keyOf(dt);
+    const sh = S.schedule[k];
+    const inMonth = dt.getMonth()===viewM;
+    const tot = dayTotal(k);
+    const ex = (S.entries[k]||[]).some(e=>e.example);
+    const shortLetter = sh ? SH[sh.shift].short : '';
+    const needIncome = sh && SH[sh.shift].work && k<=TODAY && !tot;
+    html += `<button class="day${inMonth?'':' out'}${k===TODAY?' today':''}${k===selKey?' sel':''}" data-day="${k}" aria-label="${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}${sh?', '+SH[sh.shift].name:''}${tot?', доход '+money(tot):''}">
+      ${sh?`<div class="band" style="${shDot(sh.shift)}"><span><span class="full">${SH[sh.shift].name}</span><span class="sl">${shortLetter}</span></span>${sh.manual?'<span class="m" title="изменено вручную">✎</span>':''}</div>`:'<div class="band"></div>'}
+      <div class="d">${dt.getDate()}</div>
+      ${tot?`<div class="inc${ex?' ex':''}">${moneyShort(tot)}</div>`: needIncome && inMonth ? `<div class="need">внести доход</div>`:''}
+    </button>`;
+  }
+  const brushHtml = `<div class="brush"><span class="label">Ручная правка</span>
+    <button class="chip plain" data-brush="" aria-pressed="${brush===null}">Выкл.</button>
+    ${SH_ORDER.map(c=>`<button class="chip" data-brush="${c}" aria-pressed="${brush===c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}
+    <button class="chip plain" data-brush="X" aria-pressed="${brush==='X'}">Стереть</button>
+  </div>
+  ${brush?`<div class="hint" style="margin:-4px 0 10px">Нажимайте на дни, чтобы поставить «${brush==='X'?'пусто':SH[brush].name}». Отключите кисть, чтобы вносить доход.</div>`:''}`;
+
+  $view.innerHTML = `<div class="grid">
+    <section class="panel">
+      <div class="monthbar">
+        <div class="row" style="gap:6px;align-items:center">
+          <button class="iconbtn" data-act="prev" aria-label="Предыдущий месяц">‹</button>
+          <button class="iconbtn" data-act="next" aria-label="Следующий месяц">›</button>
+          <span class="mname">${MONTHS[viewM]} ${viewY}</span>
+        </div>
+        <button class="btn" data-act="today">Сегодня</button>
+      </div>
+      ${brushHtml}
+      <div class="cal">${html}</div>
+      <div class="legend">${SH_ORDER.map(c=>`<span><i style="background:var(--sh-${c})"></i>${SH[c].name}</span>`).join('')}<span>✎ изменено вручную</span></div>
+    </section>
+    <aside class="side">
+      <section class="panel" id="dayPanel">${dayPanelHtml()}</section>
+      <section class="panel">${monthSummaryHtml()}</section>
+    </aside>
+  </div>`;
+}
+function dayPanelHtml(){
+  const dt = parseKey(selKey);
+  const sh = S.schedule[selKey];
+  const ents = S.entries[selKey]||[];
+  const tot = dayTotal(selKey);
+  return `<div class="dayhead"><span class="t">${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</span><span class="hint">${DOW_FULL[(dt.getDay()+6)%7]}</span></div>
+    <div class="label">Смена</div>
+    <div class="shiftpick">
+      ${SH_ORDER.map(c=>`<button class="chip" data-setshift="${c}" aria-pressed="${sh?.shift===c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}
+      ${sh?`<button class="chip plain" data-setshift="">Убрать</button>`:''}
+    </div>
+    ${sh?.manual?`<div class="hint" style="margin:-8px 0 12px">Изменено вручную, автозаполнение не перезапишет этот день. <button class="btn ghost" style="padding:0 4px;font-size:13px" data-act="unmanual">Вернуть авто</button></div>`:''}
+    <div class="label">Доход за день</div>
+    ${ents.length? `<div class="entries">${ents.map(e=>`<div class="entry">
+        <span class="n">${e.item?esc(e.item)+' <span class="hint" style="font-weight:500">· '+esc(e.catName)+'</span>':esc(e.catName)}${e.example?'<span class="tag">пример</span>':''}</span><span class="s">${money(e.sum)}</span>
+        <span class="f">${e.fixed?`${nf.format(e.qty)} × ${nf2.format(e.price)} ₽ за замену`:`${nf.format(e.qty)} шт × ${nf2.format(e.price)} ₽ × ${nf.format(e.k)} × ${RATE}${e.pct!=null?` · норма ${nf.format(e.pct)}%`:''}`}</span>
+        <span class="acts"><button class="btn" data-edit="${e.id}">Изменить</button><button class="btn danger" data-del="${e.id}">Удалить</button></span>
+      </div>`).join('')}</div>
+      <div class="daytotal"><span class="label">Итого</span><span class="v">${money(tot)}</span></div>`
+      : `<div class="empty">${sh && !SH[sh.shift].work ? 'Нерабочий день. Доход можно внести, если всё же выходили.' : 'Пока ничего не внесено.'}</div>`}
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" data-act="add-income">${ents.length?'Добавить ещё категорию':'Внести доход'}</button>
+    </div>`;
+}
+function monthSummaryHtml(){
+  const dim = new Date(viewY, viewM+1, 0).getDate();
+  let total=0, shifts=0, filled=0; const byCat = {}; const cnt = {};
+  for (let d=1; d<=dim; d++){
+    const k = key(viewY,viewM,d);
+    const sh = S.schedule[k];
+    if (sh){ cnt[sh.shift]=(cnt[sh.shift]||0)+1; if (SH[sh.shift].work) shifts++; }
+    const ents = S.entries[k]||[];
+    if (ents.length) filled++;
+    ents.forEach(e=>{ total+=e.sum; byCat[e.catName]=(byCat[e.catName]||0)+e.sum; });
+  }
+  const avg = filled? total/filled : 0;
+  const max = Math.max(0,...Object.values(byCat));
+  return `<h2>Итоги: ${MONTHS[viewM]}</h2>
+    <div class="kpi">
+      <div class="big"><div class="label">Заработано</div><div class="v">${money(total)}</div></div>
+      <div><div class="label">Смен по графику</div><div class="v">${shifts}</div></div>
+      <div><div class="label">В среднем за день</div><div class="v">${moneyShort(avg)}</div></div>
+    </div>
+    <div class="hint" style="margin-top:10px">${SH_ORDER.filter(c=>cnt[c]).map(c=>`${SH[c].name.toLowerCase()}: ${cnt[c]}`).join(' · ') || 'График на этот месяц не заполнен.'}</div>
+    ${Object.keys(byCat).length?`<div class="bars">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="bar"><span>${esc(n)}</span><span class="num">${money(v)}</span><span class="track"><i style="width:${max?v/max*100:0}%"></i></span></div>`).join('')}</div>`:''}`;
+}
+
+/* ---------- income modal ---------- */
+function openIncome(editId){
+  if (!S.categories.length){
+    showModal(`<h3>Нет категорий</h3><p class="hint">Сначала добавьте хотя бы одну категорию изделий со стоимостью и нормой.</p>
+      <div class="mact"><button class="btn" data-close>Закрыть</button><button class="btn primary" data-act="go-cats">Добавить категорию</button></div>`);
+    return;
+  }
+  const existing = editId ? (S.entries[selKey]||[]).find(e=>e.id===editId) : null;
+  if (existing){ const cat = S.categories.find(c=>c.id===existing.cat); if (cat) return incomeStep2(cat, existing, existing.item); }
+  const dt = parseKey(selKey);
+  showModal(`<div class="steps">Шаг 1 из 2 · ${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</div>
+    <h3>Какую категорию сегодня производили?</h3>
+    <div class="catlist">${S.categories.map(c=>`<button class="catbtn" data-pickcat="${c.id}"><b>${esc(c.name)}</b><span class="meta">${c.fixed?nf2.format(c.price)+' ₽ за замену':nf2.format(c.price)+' ₽ · норма '+nf.format(c.norm)+' шт'}</span></button>`).join('')}</div>
+    <div class="mact"><button class="btn" data-close>Отмена</button></div>`);
+}
+function incomeStep2(cat, existing, item){
+  showModal(`<div class="steps">Шаг 2 из 2 · ${esc(cat.name)}${item?' · '+esc(item):''}</div>
+    <h3>${cat.fixed?'Сколько раз меняли форму?':'Сколько изделий сделали?'}</h3>
+    <input class="qty" id="qtyInput" inputmode="decimal" autocomplete="off" placeholder="0" value="${existing?existing.qty:(cat.fixed?1:'')}" aria-label="Количество">
+    <div class="calc" id="calcBox"></div>
+    <div class="mact">
+      ${existing?'':'<button class="btn" data-act="back-cat">Другая категория</button>'}
+      <button class="btn" data-close>Отмена</button>
+      <button class="btn primary" id="saveIncome">Сохранить</button>
+    </div>`);
+  const inp = document.getElementById('qtyInput');
+  const upd = () => {
+    const q = num(inp.value);
+    if (cat.fixed){
+      document.getElementById('calcBox').innerHTML = `
+        <div class="r"><span>Оплата за одну замену</span><span>${nf2.format(cat.price)} ₽</span></div>
+        <div class="formula">${nf.format(q)} × ${nf2.format(cat.price)}</div>
+        <div class="res">${money(Math.round(q*cat.price*100)/100)}</div>`;
+      document.getElementById('saveIncome').disabled = !(q>0);
+      return;
+    }
+    const {k,pct,from} = coefFor(cat,q);
+    const sum = q*cat.price*k*RATE;
+    document.getElementById('calcBox').innerHTML = `
+      <div class="r"><span>Стоимость изделия</span><span>${nf2.format(cat.price)} ₽</span></div>
+      <div class="r"><span>Сменная норма</span><span>${nf.format(cat.norm)} шт</span></div>
+      <div class="r"><span>Выполнение нормы</span><span>${pct===null?'—':nf.format(Math.round(pct*10)/10)+' %'}</span></div>
+      <div class="r"><span>Коэффициент нормы</span><span>${nf.format(k)}${from>0?` <span class="hint">(от ${nf.format(from)} шт)</span>`:''}</span></div>
+      <div class="formula">${nf.format(q)} × ${nf2.format(cat.price)} × ${nf.format(k)} × ${RATE}</div>
+      <div class="res">${money(Math.round(sum*100)/100)}</div>`;
+    document.getElementById('saveIncome').disabled = !(q>0);
+  };
+  inp.addEventListener('input', upd); upd();
+  setTimeout(()=>inp.focus(), 30);
+  const doSave = () => {
+    const q = num(inp.value); if (!(q>0)) return;
+    const e = makeEntry(cat, q, false, item);
+    const arr = S.entries[selKey] = S.entries[selKey]||[];
+    if (existing){ e.id = existing.id; arr[arr.findIndex(x=>x.id===existing.id)] = e; }
+    else arr.push(e);
+    save(); closeModal(); render(); toast('Доход сохранён: '+money(e.sum));
+  };
+  document.getElementById('saveIncome').onclick = doSave;
+  inp.addEventListener('keydown', ev=>{ if (ev.key==='Enter') doSave(); });
+}
+function showModal(inner){
+  document.getElementById('modalRoot').innerHTML = `<div class="overlay" data-overlay><div class="modal" role="dialog" aria-modal="true">${inner}</div></div>`;
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+/* ---------- schedule tab ---------- */
+function renderSched(){
+  const g = S.gen;
+  const preset = PRESETS.find(p=>p.id===g.preset) || PRESETS[0];
+  const seq = preset.seq || g.custom;
+  const seqHtml = s => `<div class="seq">${s.map(c=>`<i style="${shDot(c)}">${SH[c].short}</i>`).join('')}</div>`;
+  // предпросмотр 28 дней от начала периода
+  const from = parseKey(g.from);
+  let prev = '';
+  for (let i=0;i<28;i++){
+    const d = new Date(from); d.setDate(from.getDate()+i);
+    let c;
+    if (preset.weekly) c = seq[(d.getDay()+6)%7];
+    else { const j = dayDiff(parseKey(g.start), d); c = seq.length? seq[((j%seq.length)+seq.length)%seq.length] : null; }
+    const kept = g.keepManual && S.schedule[keyOf(d)]?.manual;
+    const show = kept ? S.schedule[keyOf(d)].shift : c;
+    prev += show ? `<div style="${shDot(show)}${kept?';outline:2px dashed var(--ink);outline-offset:-2px':''}" title="${d.getDate()} ${MONTHS_GEN[d.getMonth()]}">${d.getDate()}</div>` : `<div style="background:var(--surface-2)">${d.getDate()}</div>`;
+  }
+  const manualCount = Object.values(S.schedule).filter(s=>s.manual).length;
+  $view.innerHTML = `<div class="sched">
+    <section class="panel stack">
+      <h2>1. Выберите режим работы</h2>
+      <div class="presets">${PRESETS.map(p=>`<button class="preset" data-preset="${p.id}" aria-pressed="${p.id===g.preset}"><span class="pn">${p.name}</span>${p.seq?seqHtml(p.seq):seqHtml(g.custom.length?g.custom:[])}</button>`).join('')}</div>
+      ${preset.id==='custom'?`<div class="stack" style="gap:8px">
+        <div class="label">Соберите цикл по дням</div>
+        <div class="customseq">${g.custom.length? g.custom.map((c,i)=>`<button style="${shDot(c)}" data-rmseq="${i}" title="Убрать">${SH[c].short}</button>`).join('') : '<span class="hint">Добавьте смены кнопками ниже</span>'}</div>
+        <div class="row" style="gap:6px">${SH_ORDER.map(c=>`<button class="chip" data-addseq="${c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}<button class="chip plain" data-act="clearseq">Очистить</button></div>
+        <div class="hint">Длина цикла: ${g.custom.length} дн. Нажмите на смену в цикле, чтобы убрать её.</div>
+      </div>`:''}
+    </section>
+    <section class="panel stack">
+      <h2>2. Укажите даты и заполните</h2>
+      ${preset.weekly?`<div class="hint">Режим 5/2 привязан к дням недели: пн–пт рабочие, сб–вс выходные.</div>`:
+      `<div class="field"><label class="label" for="gStart">Первый день цикла</label><input type="date" id="gStart" value="${g.start}"><span class="hint">День, с которого начинается цикл «${esc(preset.name)}» (первая смена в последовательности).</span></div>`}
+      <div class="row">
+        <div class="field"><label class="label" for="gFrom">Заполнить с</label><input type="date" id="gFrom" value="${g.from}"></div>
+        <div class="field"><label class="label" for="gTo">по</label><input type="date" id="gTo" value="${g.to}"></div>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="btn" data-range="1">Этот месяц</button>
+        <button class="btn" data-range="3">3 месяца</button>
+        <button class="btn" data-range="12">До конца года</button>
+      </div>
+      <label class="check"><input type="checkbox" id="gKeep" ${g.keepManual?'checked':''}><span>Не трогать дни, изменённые вручную${manualCount?` (сейчас ${manualCount})`:''}</span></label>
+      <div><div class="label" style="margin-bottom:6px">Предпросмотр, 4 недели с ${parseKey(g.from).getDate()} ${MONTHS_GEN[parseKey(g.from).getMonth()]}</div><div class="preview">${prev}</div>
+      ${g.keepManual&&manualCount?'<div class="hint" style="margin-top:6px">Пунктиром отмечены ручные правки, они останутся.</div>':''}</div>
+      <div class="row" style="gap:8px">
+        <button class="btn primary" data-act="fill" ${seq.length?'':'disabled'}>Заполнить график</button>
+        <button class="btn danger" data-act="clear-range">Очистить период</button>
+      </div>
+      <div class="hint">После заполнения любой день можно поменять вручную в календаре: откройте день или включите «Ручную правку» и нажимайте на дни.</div>
+    </section>
+  </div>`;
+}
+
+/* ---------- categories tab ---------- */
+function renderCats(){
+  $view.innerHTML = `<div class="stack">
+    <section class="panel">
+      <h2>Как считается доход</h2>
+      <div class="num" style="font-size:14px">доход = количество × стоимость изделия × коэффициент нормы × ${RATE}</div>
+      <p class="hint" style="margin:8px 0 0">Стоимость и норма берутся из категории. Коэффициент зависит от количества изделий за смену: берётся строка с наибольшим порогом в штуках, который вы достигли. Цифры перенесены из служебной записки от 23 октября 2025 года (категории №1–6), расценки уменьшены на 0,1 ₽ от указанных в записке. Для расчёта нужна только категория и количество. Цены в уже внесённых днях сохраняются; чтобы применить новые цифры к старым записям, нажмите «Пересчитать».</p>
+    </section>
+    <div class="cats">${S.categories.map(catCard).join('')}
+      <button class="panel" data-act="add-cat" style="border-style:dashed;display:grid;place-items:center;min-height:160px;color:var(--muted);font-weight:600">+ Добавить категорию</button>
+    </div>
+  </div>`;
+}
+function catCard(c){
+  if (c.fixed) return `<section class="panel cat" data-cat="${c.id}">
+    <div class="head"><input value="${esc(c.name)}" data-f="name" aria-label="Название категории"><span class="tag">фикс. оплата</span></div>
+    <div class="field"><label class="label">Оплата за одну замену, ₽</label><input class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
+    <p class="hint" style="margin:0">Без нормы, коэффициента и множителя 0,45: доход = количество замен × оплата.</p>
+    <div class="row" style="gap:6px;justify-content:space-between">
+      <button class="btn" data-recalc>Пересчитать прошлые записи</button>
+      <button class="btn danger" data-rmcat>Удалить</button>
+    </div>
+  </section>`;
+  const rows = [...c.coefs].map((r,i)=>({...r,i}));
+  return `<section class="panel cat" data-cat="${c.id}">
+    <div class="head"><input value="${esc(c.name)}" data-f="name" aria-label="Название категории">${c.memo?'<span class="tag">по записке</span>':''}</div>
+    <div class="row">
+      <div class="field"><label class="label">Стоимость изделия, ₽</label><input class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
+      <div class="field"><label class="label">Сменная норма, шт</label><input class="num" inputmode="decimal" data-f="norm" value="${c.norm}"></div>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:4px">Коэффициент от выполнения нормы</div>
+      <table class="ktable"><thead><tr><th>От, шт за смену</th><th>Коэффициент</th><th></th></tr></thead><tbody>
+        ${rows.map(r=>`<tr><td><input inputmode="decimal" data-coef="${r.i}" data-cf="min" value="${r.min}" aria-label="Порог, штук за смену"></td><td><input inputmode="decimal" data-coef="${r.i}" data-cf="k" value="${r.k}" aria-label="Коэффициент"></td><td><button class="x" data-rmcoef="${r.i}" aria-label="Удалить строку">×</button></td></tr>`).join('')}
+      </tbody></table>
+      <button class="btn ghost" data-addcoef style="padding:6px 4px">+ строка</button>
+    </div>
+    <details><summary class="hint" style="cursor:pointer">Изделия по записке (${c.items.length}), для справки</summary><textarea data-f="items" rows="5" style="margin-top:6px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;font-size:13px" aria-label="Изделия категории">${esc(c.items.join('\n'))}</textarea></details>
+    <div class="row" style="gap:6px;justify-content:space-between">
+      <button class="btn" data-recalc>Пересчитать прошлые записи</button>
+      <button class="btn danger" data-rmcat>Удалить</button>
+    </div>
+  </section>`;
+}
+
+
+/* ---------- data tab: резервная копия и загрузка ---------- */
+let importing = null;
+function renderData(){
+  const days = Object.keys(S.entries).length;
+  const total = Object.values(S.entries).flat().reduce((a,e)=>a+e.sum,0);
+  const sched = Object.keys(S.schedule).length;
+  const last = S.lastExport ? new Date(S.lastExport) : null;
+  $view.innerHTML = `<div class="sched">
+    <section class="panel stack">
+      <h2>Сохранить в файл</h2>
+      <p class="hint" style="margin:0">В файл попадает всё: категории и расценки, настройки графика, смены по дням и весь внесённый доход. Храните копию в облаке или пересылайте себе, чтобы перенести данные на другое устройство.</p>
+      <div class="kpi">
+        <div><div class="label">Категорий</div><div class="v">${S.categories.length}</div></div>
+        <div><div class="label">Дней со сменой</div><div class="v">${sched}</div></div>
+        <div><div class="label">Дней с доходом</div><div class="v">${days}</div></div>
+        <div><div class="label">Доход всего</div><div class="v">${moneyShort(total)}</div></div>
+      </div>
+      <div class="row" style="gap:8px;align-items:center">
+        <button class="btn primary" data-act="export">Сохранить резервную копию</button>
+        <span class="hint">${last ? 'Последняя копия: '+last.toLocaleDateString('ru-RU')+' '+last.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}) : 'Копий ещё не было'}</span>
+      </div>
+    </section>
+    <section class="panel stack">
+      <h2>Загрузить из файла</h2>
+      <p class="hint" style="margin:0">Выберите файл резервной копии (.json). Перед загрузкой можно выбрать, что взять из файла и заменить текущие данные или добавить к ним.</p>
+      <label class="btn" style="align-self:flex-start;cursor:pointer">Выбрать файл…<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+      <div class="hint">Совет: перед загрузкой сохраните текущую копию, чтобы можно было вернуться.</div>
+    </section>
+  </div>`;
+}
+function backupName(){ const d=new Date(); return `smena-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`; }
+async function doExport(){
+  S.lastExport = new Date().toISOString();
+  const payload = JSON.stringify({app:'smena-vyrabotka', format:1, exportedAt:S.lastExport, state:S}, null, 1);
+  const filename = backupName();
+  let ok = false;
+  try {
+    const dl = window.claude?.use ? await claude.use('downloads') : null;
+    if (dl){ const r = await dl.save({filename, data:new Blob([payload],{type:'application/json'})}); ok = r?.status==='saved'||r?.status==='delivered'; }
+  } catch(e){ if (e?.code==='cancelled' || e?.code==='declined'){ return; } }
+  if (!ok && IS_APP){
+    const url = URL.createObjectURL(new Blob([payload],{type:'application/json'}));
+    const a = document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 2000); ok = true;
+  }
+  if (ok){ save(); toast('Копия сохранена: '+filename); render(); }
+  else toast('Не удалось сохранить файл здесь. Откройте приложение в браузере.');
+}
+function readImport(file){
+  const fr = new FileReader();
+  fr.onload = () => {
+    let obj; try { obj = JSON.parse(fr.result); } catch(e){ toast('Файл не читается: это не JSON'); return; }
+    const raw = obj && obj.state ? obj.state : obj;
+    if (!raw || typeof raw!=='object' || !Array.isArray(raw.categories) || typeof raw.entries!=='object'){ toast('В файле нет данных этого приложения'); return; }
+    const imp = migrate(JSON.parse(JSON.stringify(raw)));
+    importing = imp;
+    const days = Object.keys(imp.entries).length, sched = Object.keys(imp.schedule).length;
+    const when = obj.exportedAt ? new Date(obj.exportedAt).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}) : 'неизвестно';
+    showModal(`<h3>Загрузить данные из файла</h3>
+      <div class="hint">${esc(file.name)} · создан ${esc(when)}</div>
+      <div class="stack" style="gap:10px">
+        <label class="check"><input type="checkbox" id="impCats" checked><span>Категории, расценки и коэффициенты (${imp.categories.length})</span></label>
+        <label class="check"><input type="checkbox" id="impSched" checked><span>График смен (${sched} дн.) и настройки автозаполнения</span></label>
+        <label class="check"><input type="checkbox" id="impEntries" checked><span>Внесённый доход (${days} дн.)</span></label>
+      </div>
+      <p class="hint" style="margin:0"><b>Заменить</b> — выбранные разделы станут точно как в файле. <b>Добавить</b> — данные из файла дополнят текущие; если в один день есть записи и там и там, останется день из файла.</p>
+      <div class="mact"><button class="btn" data-close>Отмена</button><button class="btn" data-import="merge">Добавить</button><button class="btn primary" data-import="replace">Заменить</button></div>`);
+  };
+  fr.onerror = () => toast('Не удалось прочитать файл');
+  fr.readAsText(file);
+}
+function applyImport(mode){
+  const imp = importing; if (!imp) return;
+  const cats = document.getElementById('impCats').checked, sch = document.getElementById('impSched').checked, ent = document.getElementById('impEntries').checked;
+  if (!cats && !sch && !ent){ toast('Отметьте хотя бы один раздел'); return; }
+  if (mode==='replace'){
+    if (cats) S.categories = imp.categories;
+    if (sch){ S.schedule = imp.schedule; S.gen = imp.gen; S.cycleUnset = !!imp.cycleUnset; }
+    if (ent) S.entries = imp.entries;
+  } else {
+    if (cats) imp.categories.forEach(c=>{ const i = S.categories.findIndex(x=>x.id===c.id); if (i>=0) S.categories[i]=c; else S.categories.push(c); });
+    if (sch){ Object.assign(S.schedule, imp.schedule); S.gen = imp.gen; if (!imp.cycleUnset) S.cycleUnset = false; }
+    if (ent) Object.assign(S.entries, imp.entries);
+  }
+  importing = null; save(); closeModal(); render(); toast('Данные загружены');
+}
+
+/* ---------- events ---------- */
+document.querySelector('.tabs').addEventListener('click', e=>{
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  tab = b.dataset.tab; try{ localStorage.setItem('smena-tab',tab); }catch(_){}
+  render();
+});
+document.addEventListener('click', e=>{
+  const t = e.target;
+  if (t.matches('[data-overlay]') || t.closest('[data-close]')) { closeModal(); return; }
+  const a = t.closest('[data-act]')?.dataset.act;
+  if (a){
+    if (a==='prev'){ viewM--; if (viewM<0){viewM=11;viewY--;} }
+    else if (a==='next'){ viewM++; if (viewM>11){viewM=0;viewY++;} }
+    else if (a==='today'){ viewY=today.getFullYear(); viewM=today.getMonth(); selKey=TODAY; }
+    else if (a==='add-income'){ openIncome(); return; }
+    else if (a==='back-cat'){ openIncome(); return; }
+    else if (a==='go-cats'){ closeModal(); tab='cats'; }
+    else if (a==='go-sched'){ tab='sched'; }
+    else if (a==='export'){ doExport(); return; }
+    else if (a==='dismiss-cycle'){ S.cycleUnset=false; save(); }
+    else if (a==='unmanual'){ if (S.schedule[selKey]) delete S.schedule[selKey].manual; save(); }
+    else if (a==='clear-ex-entries'){
+      for (const k of Object.keys(S.entries)){ S.entries[k]=S.entries[k].filter(x=>!x.example); if(!S.entries[k].length) delete S.entries[k]; }
+      save(); toast('Примерные записи удалены');
+    }
+    else if (a==='clearseq'){ S.gen.custom=[]; save(); }
+    else if (a==='fill'){
+      const p = PRESETS.find(x=>x.id===S.gen.preset); const seq = p.seq||S.gen.custom;
+      const from = parseKey(S.gen.from), to = parseKey(S.gen.to);
+      if (to<from){ toast('Дата окончания раньше даты начала'); return; }
+      const n = fillSchedule(S, seq, parseKey(S.gen.start), from, to, !!p.weekly, S.gen.keepManual);
+      S.cycleUnset=false; save(); toast(`График заполнен: ${n} дн.`);
+      viewY=from.getFullYear(); viewM=from.getMonth(); tab='cal';
+    }
+    else if (a==='clear-range'){
+      const from = parseKey(S.gen.from), to = parseKey(S.gen.to); let n=0;
+      for (let d=new Date(from); d<=to; d.setDate(d.getDate()+1)){ const k=keyOf(d); if (S.schedule[k] && !(S.gen.keepManual && S.schedule[k].manual)){ delete S.schedule[k]; n++; } }
+      save(); toast(`Очищено дней: ${n}`);
+    }
+    else if (a==='add-cat'){ S.categories.push({id:uid(),name:'Новая категория',price:0,norm:0,items:[],coefs:[{min:0,k:1}]}); save(); }
+    render(); return;
+  }
+  const im = t.closest('[data-import]'); if (im){ applyImport(im.dataset.import); return; }
+  const day = t.closest('[data-day]');
+  if (day){
+    const k = day.dataset.day;
+    if (brush!==null){
+      if (brush==='X') delete S.schedule[k]; else S.schedule[k] = {shift:brush, manual:true};
+      save();
+    }
+    selKey = k;
+    const d = parseKey(k); if (d.getMonth()!==viewM){ viewY=d.getFullYear(); viewM=d.getMonth(); }
+    render();
+    if (brush===null && matchMedia('(max-width:900px)').matches) document.getElementById('dayPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+    return;
+  }
+  const br = t.closest('[data-brush]');
+  if (br){ brush = br.dataset.brush || null; render(); return; }
+  const ss = t.closest('[data-setshift]');
+  if (ss){ const c = ss.dataset.setshift; if (c) S.schedule[selKey]={shift:c,manual:true}; else delete S.schedule[selKey]; save(); render(); return; }
+  const ed = t.closest('[data-edit]'); if (ed){ openIncome(ed.dataset.edit); return; }
+  const dl = t.closest('[data-del]');
+  if (dl){ S.entries[selKey]=(S.entries[selKey]||[]).filter(x=>x.id!==dl.dataset.del); if(!S.entries[selKey].length) delete S.entries[selKey]; save(); render(); toast('Запись удалена'); return; }
+  const pc = t.closest('[data-pickcat]'); if (pc){ incomeStep2(S.categories.find(c=>c.id===pc.dataset.pickcat), null, pc.dataset.item||''); return; }
+  const pr = t.closest('[data-preset]'); if (pr){ S.gen.preset = pr.dataset.preset; save(); render(); return; }
+  const as = t.closest('[data-addseq]'); if (as){ S.gen.custom.push(as.dataset.addseq); save(); render(); return; }
+  const rs = t.closest('[data-rmseq]'); if (rs){ S.gen.custom.splice(+rs.dataset.rmseq,1); save(); render(); return; }
+  const rg = t.closest('[data-range]');
+  if (rg){ const n=+rg.dataset.range; const y=today.getFullYear(), m=today.getMonth();
+    S.gen.from = key(y,m,1); S.gen.to = n===12 ? key(y,11,31) : keyOf(new Date(y,m+n,0)); save(); render(); return; }
+  // категории
+  const card = t.closest('[data-cat]');
+  if (card){
+    const c = S.categories.find(x=>x.id===card.dataset.cat);
+    if (t.closest('[data-addcoef]')){ const last = c.coefs[c.coefs.length-1]; c.coefs.push({min:last?last.min+50:0,k:last?Math.round((last.k+0.1)*100)/100:1}); delete c.example; save(); render(); return; }
+    const rc = t.closest('[data-rmcoef]'); if (rc){ c.coefs.splice(+rc.dataset.rmcoef,1); delete c.example; save(); render(); return; }
+    if (t.closest('[data-rmcat]')){ confirmModal(`Удалить категорию «${c.name}»?`, 'Внесённые записи дохода останутся с прежними цифрами.', ()=>{ S.categories=S.categories.filter(x=>x!==c); save(); render(); }); return; }
+    if (t.closest('[data-recalc]')){
+      let n=0;
+      for (const k of Object.keys(S.entries)) S.entries[k] = S.entries[k].map(e=>{ if (e.cat!==c.id) return e; n++; const ne = makeEntry(c,e.qty,e.example); ne.id=e.id; return ne; });
+      save(); toast(`Пересчитано записей: ${n}`); return;
+    }
+  }
+});
+document.addEventListener('change', e=>{
+  const t = e.target;
+  if (t.id==='importFile' && t.files?.[0]){ readImport(t.files[0]); t.value=''; return; }
+  if (t.id==='gStart'){ S.gen.start=t.value||S.gen.start; save(); render(); }
+  if (t.id==='gFrom'){ S.gen.from=t.value||S.gen.from; save(); render(); }
+  if (t.id==='gTo'){ S.gen.to=t.value||S.gen.to; save(); render(); }
+  if (t.id==='gKeep'){ S.gen.keepManual=t.checked; save(); render(); }
+  const card = t.closest('[data-cat]');
+  if (card){
+    const c = S.categories.find(x=>x.id===card.dataset.cat);
+    if (t.dataset.f==='name') c.name = t.value.trim()||'Без названия';
+    if (t.dataset.f==='price') c.price = num(t.value);
+    if (t.dataset.f==='norm') c.norm = num(t.value);
+    if (t.dataset.f==='items') c.items = t.value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if (t.dataset.coef!=null) c.coefs[+t.dataset.coef][t.dataset.cf] = num(t.value);
+    if (t.dataset.coef!=null) c.coefs.sort((a,b)=>a.min-b.min);
+    delete c.example; save(); render();
+  }
+});
+document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeModal(); });
+function confirmModal(title, text, onYes){
+  showModal(`<h3>${esc(title)}</h3><p class="hint" style="margin:0">${esc(text)}</p><div class="mact"><button class="btn" data-close>Отмена</button><button class="btn primary" id="yesBtn">Удалить</button></div>`);
+  document.getElementById('yesBtn').onclick = ()=>{ closeModal(); onYes(); };
+}
+
+/* ---------- boot ---------- */
+S = lsRead() ? migrate(lsRead()) : defaultState();
+setSync('load');
+render();
+connectDb();
+
+/* ---------- установленное приложение (PWA) ---------- */
+let installEvt = null;
+const instBtn = document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvt = e; instBtn.hidden = false; });
+instBtn.addEventListener('click', async ()=>{ if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch(_){} installEvt = null; instBtn.hidden = true; });
+window.addEventListener('appinstalled', ()=>{ instBtn.hidden = true; toast('Приложение установлено'); });
+if (IS_APP){
+  if ('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+}
+})();
+</script>
+
+</body>
+</html>
