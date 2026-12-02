@@ -84,6 +84,10 @@ button{cursor:pointer}
 .menu button{border:0;background:none;text-align:left;padding:11px 12px;border-radius:8px;font-weight:600;font-size:15px}
 .menu button:hover{background:var(--surface-2)}
 .menu button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.foot{font-size:12px;line-height:1.5;color:var(--muted);text-align:center;padding:14px 12px 4px;border-top:1px solid var(--line);margin-top:6px}
+.phone{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+.copied{margin-left:6px;color:var(--ok);font-weight:600}
+.copied[hidden]{display:none}
 .backrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .backrow .t{font-family:var(--f-display);font-weight:700;font-size:18px}
 
@@ -260,6 +264,7 @@ button{cursor:pointer}
   </header>
   <div id="banner"></div>
   <main id="view"></main>
+  <footer class="foot">Вопросы, предложения, а также спасибо на пиво можете отправить на <button type="button" class="phone" id="phoneBtn" aria-label="Скопировать номер +7(951)456-67-56">+7(951)456-67-56</button><span class="copied" id="phoneOk" role="status" hidden>скопировано</span></footer>
 </div>
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
@@ -1002,6 +1007,15 @@ function confirmModal(title, text, onYes){
   showModal(`<h3>${esc(title)}</h3><p class="hint" style="margin:0">${esc(text)}</p><div class="mact"><button class="btn" data-close>Отмена</button><button class="btn primary" id="yesBtn">Удалить</button></div>`);
   document.getElementById('yesBtn').onclick = ()=>{ closeModal(); onYes(); };
 }
+
+/* ---------- копирование номера ---------- */
+document.getElementById('phoneBtn').addEventListener('click', async ()=>{
+  const num = '+7(951)456-67-56'; let ok = false;
+  try { await navigator.clipboard.writeText(num); ok = true; } catch(e){}
+  if (!ok){ try { const r=document.createRange(); r.selectNodeContents(document.getElementById('phoneBtn')); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); ok = document.execCommand('copy'); sel.removeAllRanges(); } catch(e){} }
+  const m = document.getElementById('phoneOk'); m.textContent = ok ? 'скопировано' : 'выделите и скопируйте вручную'; m.hidden = false;
+  clearTimeout(m.t); m.t = setTimeout(()=>{ m.hidden = true; }, 2200);
+});
 
 /* ---------- boot ---------- */
 S = lsRead() ? migrate(lsRead()) : defaultState();
