@@ -231,6 +231,10 @@ button{cursor:pointer}
 .search{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;width:100%}
 .field textarea{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;width:100%;resize:vertical;font-size:13px;line-height:1.5}
 .catlist{max-height:50vh;overflow:auto}
+.catbtn.top{border-color:var(--accent);background:var(--accent-soft)}
+.seg{display:flex;gap:3px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:8px 10px;border-radius:8px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .qty{font-family:var(--f-mono);font-size:28px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:100%;background:var(--surface-2)}
 .calc{background:var(--surface-2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .calc .r{display:flex;justify-content:space-between;gap:10px}
@@ -240,6 +244,125 @@ button{cursor:pointer}
 .mact{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:60;max-width:calc(100% - 32px)}
 @media (prefers-reduced-motion:no-preference){.day,.btn,.chip,.preset{transition:background .12s,border-color .12s,box-shadow .12s}}
+
+/* ===== polish: компактнее и современнее ===== */
+.wrap{gap:14px}
+.brand h1{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.sync{display:none}
+.sync.show{display:inline-flex;margin-top:4px}
+.panel{border-radius:18px}
+.banner{font-size:13px;line-height:1.35;border-radius:14px;padding:10px 12px;flex-wrap:nowrap;align-items:center}
+.banner .btn{padding:7px 12px;font-size:13px;white-space:nowrap}
+.backrow .t{font-size:17px;font-weight:600}
+.btn{border-radius:10px}
+.btn.wide{width:100%;padding:12px 14px;font-size:15px}
+.lnk{border:0;background:none;padding:2px 0;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
+.lnk.bad{color:var(--bad)}
+.lnk:hover{text-decoration:underline}
+.sep{height:1px;background:var(--line);margin:16px 0}
+
+/* месяц */
+.monthbar{flex-wrap:nowrap;margin-bottom:12px}
+.mleft{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.monthbar .mname{font-size:19px;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+.mnav{display:flex;gap:6px;flex:none}
+.iconbtn{width:38px;height:38px;border-radius:10px}
+.pill{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--accent)}
+
+/* календарь */
+.cal{gap:4px}
+.dow{padding:2px 0 4px;text-align:center;font-size:11px}
+.day{min-height:78px;border-radius:12px;background:var(--surface-2);border:1px solid transparent}
+.day:hover{border-color:var(--line)}
+.day .band{height:20px}
+.day .d{font-size:14px;padding:5px 7px 0}
+.day .inc .cmp,.day .need .cmp{display:none}
+.day .inc{padding:0 7px 6px;font-size:12px}
+.day .need{padding:0 7px 6px;font-size:11px}
+@media (max-width:700px){
+  .day .inc .ful,.day .need .ful{display:none}
+  .day .inc .cmp,.day .need .cmp{display:inline}
+}
+@media (max-width:560px){
+  .cal{gap:3px}
+  .day{min-height:68px;border-radius:10px}
+  .day .band{height:18px}
+  .day .d{font-size:13px;padding:3px 5px 0}
+  .day .inc{font-size:11px;padding:0 5px 5px;font-weight:700}
+  .day .need{font-size:14px;padding:0 5px 4px;font-weight:700}
+}
+.legend{gap:10px 14px;margin-top:14px}
+
+/* панель дня */
+.dayhead{align-items:flex-start;margin-bottom:14px}
+.dayhead .t{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.dayhead .hint{margin-top:2px}
+.badge{border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge.none{background:var(--surface-2);color:var(--muted)}
+.entries{margin:0 0 4px;gap:0}
+.entry{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;display:block}
+.entry:first-child{padding-top:0}
+.entry .en{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.entry .n{font-weight:600;min-width:0}
+.entry .sub{font-weight:500;color:var(--muted);font-size:13px}
+.entry .s{font-size:15px;flex:none}
+.entry .f{font-size:12px;margin-top:3px}
+.entry .acts{display:flex;gap:14px;margin-top:6px}
+.daytotal{border-top:0;padding:12px 0 14px;margin:0;font-size:14px;color:var(--muted)}
+.daytotal .v{font-size:22px;color:var(--ink)}
+.empty{padding:2px 0 14px}
+.shiftgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sbtn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:12px;font-weight:600;line-height:1.1}
+.sbtn:hover{background:var(--surface-2)}
+.sbtn[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.sbtn[disabled]{opacity:.4;cursor:not-allowed}
+.sbtn .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;font-family:var(--f-mono)}
+.sbtn .dot.x{background:var(--surface-2);color:var(--muted);font-family:var(--f-body)}
+.switch{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;cursor:pointer;position:relative}
+.switch input{position:absolute;opacity:0;width:44px;height:26px;margin:0;cursor:pointer}
+.switch .sw{flex:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.switch .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.switch input:checked + .sw{background:var(--accent)}
+.switch input:checked + .sw::after{transform:translateX(18px)}
+.switch input:focus-visible + .sw{outline:2px solid var(--accent);outline-offset:2px}
+
+/* итоги */
+.kpi .big .v{font-size:30px}
+
+/* плавающая кнопка */
+.fabwrap{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none;z-index:30;padding:0 16px}
+.fab{pointer-events:auto;border-radius:999px;padding:14px 24px;font-size:15px;box-shadow:0 10px 28px rgba(0,0,0,.32)}
+@media (min-width:901px){.fabwrap{display:none}}
+@media (max-width:900px){body{padding-block-end:92px}}
+
+/* категории */
+.info{padding:0}
+.info summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.info summary::-webkit-details-marker{display:none}
+.info summary::after{content:"›";transform:rotate(90deg);color:var(--muted);font-size:20px;line-height:1}
+.info[open] summary::after{transform:rotate(-90deg)}
+.info p{margin:0 16px 14px}
+.info .formula-line{font-size:14px;font-weight:600}
+.cats{align-items:start;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+@media (max-width:420px){.cats{grid-template-columns:minmax(0,1fr)}}
+.cat{padding:0;display:block}
+.cat > details > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px}
+.cat > details > summary::-webkit-details-marker{display:none}
+.cat .ct{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cat .cn{font-weight:600;font-size:16px}
+.cat .cs{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.cat .chev{color:var(--muted);font-size:22px;line-height:1;transform:rotate(90deg);transition:transform .15s;flex:none}
+.cat details[open] > summary .chev{transform:rotate(-90deg)}
+.cbody{display:flex;flex-direction:column;gap:16px;padding:2px 16px 16px;border-top:1px solid var(--line);padding-top:16px}
+.subd summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:2px 0}
+.subd textarea{margin-top:8px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5}
+.ktable input{border-radius:8px;padding:8px 10px}
+.addcat{border:1px dashed var(--line);background:none;border-radius:18px;padding:16px;font-weight:600;font-size:15px;color:var(--accent);min-height:56px}
+.addcat:hover{background:var(--surface-2)}
+
+/* подвал */
+.foot{border-top:0;margin-top:4px;padding:10px 12px 0;opacity:.9}
+@media (max-width:900px){.toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
 </style>
 
 <div class="wrap" id="app">
@@ -264,7 +387,7 @@ button{cursor:pointer}
   </header>
   <div id="banner"></div>
   <main id="view"></main>
-  <footer class="foot">Вопросы, предложения, а также спасибо на пиво можете отправить на <button type="button" class="phone" id="phoneBtn" aria-label="Скопировать номер +7(951)456-67-56">+7(951)456-67-56</button><span class="copied" id="phoneOk" role="status" hidden>скопировано</span></footer>
+  <footer class="foot">Вопросы, предложения, а также «спасибо» на пиво можете отправить на <button type="button" class="phone" id="phoneBtn" aria-label="Скопировать номер +7(951)456-67-56">+7(951)456-67-56</button><span class="copied" id="phoneOk" role="status" hidden>скопировано</span></footer>
 </div>
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
@@ -302,6 +425,7 @@ const IS_APP = !window.claude; // открыто как установленно
 const nf2 = new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const nf = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const money = v => nf2.format(v||0) + ' ₽';
+const moneyCompact = v => v>=1000 ? new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(Math.round(v/100)/10)+'к' : String(Math.round(v||0));
 const moneyShort = v => (v>=10000 ? new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(v) : nf2.format(v)) + ' ₽';
 const pad = n => String(n).padStart(2,'0');
 const key = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
@@ -319,12 +443,12 @@ const TODAY = keyOf(today);
 
 // Данные из служебной записки (литейный цех). Пороги коэффициента — в штуках за смену.
 const MEMO = [
-  {id:'k1',name:'Категория №1',price:14.2,norm:550,t:[500,550,600,650,700],items:['Ск 200 Экран','Ск 220 Экран','Ск 200','Ск 220','Блин 220','Блин 240','Ковш 1л','Ковш 1.5л','Ковш 2л','Ск 200 МВ','Ск 220 МВ','Блин 210 МВ','Ковш 1л МВ','Ск 200 экр инд','Ск 220 экр инд','Ск 200 Пр','Ск 200 Инд','Ск 220 Инд','Блин 220 Инд','Блин 240 Инд','Ск 240 МВ','Ск 200 Пр Обл','Ск 220 Пр Обл','Ск 200 Пилот']},
-  {id:'k2',name:'Категория №2',price:16.1,norm:475,t:[425,475,525,575,625],items:['Ск 240 Экран','Ск 260 Экран','Ск 240','Ск 260','Ск 240 Солнце','Ск 260 Солнце','СГ 260','Ск 240 Экр Инд','Ск 260 Экр Инд','Ск 240 Пр','Ск 260 Пр','Ск 240 Инд','Ск 260 Инд','Ск 240 Пр Обл','Ск 260 Пр Обл','Ск 240 Пилот','Ск 260 Пилот','Ск 240 Инхаус','Ск 260 Инхаус','Блин 260','Блин 260 Инд','Ск 260 МВ','Ск 280 МВ']},
-  {id:'k3',name:'Категория №3',price:17.9,norm:430,t:[380,430,480,530,580],items:['Казан 4л','Ск 280 экран','Жар 240','Жар 260','Жар 280','Ск 280','Ск 280 солнце','СГ 280','Сотейник 240','Сотейник 260','Сотейник 280','Кастр 2л волна','Кастр 3л волна','Блин 240 МВ','Ск 280 экр инд','Ск 280 Пр','Жар 240 Инд','Жар 260 Инд','Жар 280 Инд','Кастр 2л Инд','Кастр 3л Инд','Ск 280 Инд','Ск 280 Пр Обл','Ск 280 Пилот','Ск 280 Инхаус']},
-  {id:'k4',name:'Категория №4',price:18.5,norm:400,t:[350,400,450,500,550],items:['Ск 300','Жар 260 Волна','Жар 280 Волна','Кастр 4л волна','СГ 260х260','СГ 280х280','Кастр 4л Инд']},
-  {id:'k5',name:'Категория №5',price:28.6,norm:290,t:[260,290,320,350,380],items:['Казан 6л','Казан 8л','Жар 300 Волна','Жар 320 Волна','Кастр 5л Волна','Кастр 7л Волна','Кастр 5л','Кастр 7л','Кастр 8л','Прот 280х280']},
-  {id:'k6',name:'Категория №6',price:29.9,norm:240,t:[220,240,241,260,280],items:['Казан 10л','Кастрюля 10л','Прот 320х320','Чудушница 350']},
+  {id:'k1',name:'Категория №1',price:14.2,norm:550,t:[500,550,600,650,700],items:['Ск 200 Экран','Ск 220 Экран','Ск 200','Ск 220','Блинница 220','Блинница 240','Ковш 1 л','Ковш 1.5 л','Ковш 2 л','Ск 200 МВ','Ск 220 МВ','Блинница 210 МВ','Ковш 1 л МВ','Ск 200 Экран Инд','Ск 220 Экран Инд','Ск 200 Пр','Ск 200 Инд','Ск 220 Инд','Блинница 220 Инд','Блинница 240 Инд','Ск 240 МВ','Ск 260 МВ','Ск 280 МВ','Ск 200 Пр Обл','Ск 220 Пр Обл','Ск 200 Пилот']},
+  {id:'k2',name:'Категория №2',price:16.1,norm:475,t:[425,475,525,575,625],items:['Ск 240 Экран','Ск 260 Экран','Ск 240','Ск 260','Ск 240 Солнце','Ск 260 Солнце','СГ 260','Ск 240 Экран Инд','Ск 260 Экран Инд','Ск 240 Пр','Ск 260 Пр','Ск 240 Инд','Ск 260 Инд','Ск 240 Пр Обл','Ск 260 Пр Обл','Ск 240 Пилот','Ск 260 Пилот','Ск 240 Инхаус','Ск 260 Инхаус','Блинница 260','Блинница 260 Инд']},
+  {id:'k3',name:'Категория №3',price:17.9,norm:430,t:[380,430,480,530,580],items:['Казан 4 л','Ск 280 Экран','Жаровня 240','Жаровня 260','Жаровня 280','Ск 280','Ск 280 Солнце','СГ 280','Сотейник 240','Сотейник 260','Сотейник 280','Кастрюля 2 л Волна','Кастрюля 3 л Волна','Блинница 240 МВ','Ск 280 Экран Инд','Ск 280 Пр','Жаровня 240 Инд','Жаровня 260 Инд','Жаровня 280 Инд','Кастрюля 2 л Инд','Кастрюля 3 л Инд','Ск 280 Инд','Ск 280 Пр Обл','Ск 280 Пилот','Ск 280 Инхаус']},
+  {id:'k4',name:'Категория №4',price:18.5,norm:400,t:[350,400,450,500,550],items:['Ск 300','Жаровня 260 Волна','Жаровня 280 Волна','Кастрюля 4 л Волна','СГ 260х260','СГ 280х280']},
+  {id:'k5',name:'Категория №5',price:28.6,norm:290,t:[260,290,320,350,380],items:['Казан 6 л','Казан 8 л','Жаровня 300 Волна','Жаровня 320 Волна','Кастрюля 5 л Волна','Кастрюля 7 л Волна','Кастрюля 5 л','Кастрюля 7 л','Кастрюля 8 л','Противень 280х280']},
+  {id:'k6',name:'Категория №6',price:30,norm:240,t:[220,240,241,260,280],items:['Казан 10 л','Кастрюля 10 л','Противень 320х320','Чудушница 350']},
 ];
 const K_STEPS = [0.9,1,1.1,1.25,1.4];
 function memoCats(){
@@ -336,7 +460,7 @@ const SEQ62 = ['M','M','D','D','N','N','O','O'];
 function defaultState(){
   const y=today.getFullYear(), m=today.getMonth();
   const st = {
-    v:5,
+    v:6,
     categories: memoCats().concat(extraCats()),
     schedule:{}, entries:{},
     gen:{preset:'62', custom:[...SEQ62], start:key(y,m,1), from:key(y,m,1), to:keyOf(new Date(y,m+3,0)), keepManual:true},
@@ -460,7 +584,7 @@ async function flush(){
 function setSync(m){
   const el = document.getElementById('sync');
   const txt = {db:'сохраняется в вашем аккаунте', local: IS_APP ? 'сохраняется на этом устройстве' : 'сохраняется только в этом браузере', err:'не удалось сохранить, повторим при следующем изменении', load:'загрузка…'}[m];
-  el.className = 'sync ' + (m==='db'?'db':m==='load'?'':'local');
+  el.className = 'sync' + (m==='err'?' show local':'');
   el.lastElementChild.textContent = txt;
 }
 async function connectDb(){
@@ -513,6 +637,19 @@ function migrate(d){
     if (!st.categories.some(c=>c.id==='zf')) st.categories.push(...extraCats());
     st.v = 5;
   }
+  if (st.v<6){
+    // списки изделий и расценка №6 по актуальному листу цеха
+    const fresh = Object.fromEntries(memoCats().map(c=>[c.id,c]));
+    st.categories.forEach(c=>{ if (fresh[c.id]) c.items=[...fresh[c.id].items]; });
+    const k6 = st.categories.find(c=>c.id==='k6');
+    if (k6 && Math.abs(k6.price-29.9)<1e-9){
+      k6.price = 30;
+      for (const k of Object.keys(st.entries)) st.entries[k] = st.entries[k].map(e=>{
+        if (e.cat!=='k6' || Math.abs(e.price-29.9)>1e-9) return e;
+        const ne = makeEntry(k6, e.qty, e.example, e.item); ne.id=e.id; return ne; });
+    }
+    st.v = 6;
+  }
   st.categories.forEach(c=>{ if (!Array.isArray(c.items)) c.items=[]; delete c.formula; });
   return st;
 }
@@ -547,8 +684,8 @@ function render(){
 function renderBanner(){
   const b = document.getElementById('banner');
   if (!S.cycleUnset){ b.innerHTML=''; return; }
-  b.innerHTML = `<div class="banner"><span><b>Укажите начало цикла.</b> График 6/2 заполнен условно, с 1-го числа. Выберите день, когда у вас первая утренняя смена, и заполните график заново.</span>
-    <span class="row" style="gap:6px"><button class="btn primary" data-act="go-sched">Настроить график</button><button class="btn ghost" data-act="dismiss-cycle">Скрыть</button></span></div>`;
+  b.innerHTML = `<div class="banner"><span><b>Укажите начало цикла:</b> график 6/2 пока условный.</span>
+    <span class="row" style="gap:4px;flex-wrap:nowrap;flex:none"><button class="btn primary" data-act="go-sched">Настроить</button><button class="btn ghost" data-act="dismiss-cycle" aria-label="Скрыть напоминание" style="padding:7px 10px">✕</button></span></div>`;
 }
 /* ---------- calendar tab ---------- */
 function renderCal(){
@@ -571,18 +708,17 @@ function renderCal(){
     html += `<button class="day${inMonth?'':' out'}${k===TODAY?' today':''}${k===selKey?' sel':''}" data-day="${k}" aria-label="${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}${sh?', '+SH[sh.shift].name:''}${tot?', доход '+money(tot):''}">
       ${sh?`<div class="band" style="${shDot(sh.shift)}"><span><span class="full">${SH[sh.shift].name}</span><span class="sl">${shortLetter}</span></span>${sh.manual?'<span class="m" title="изменено вручную">✎</span>':''}</div>`:'<div class="band"></div>'}
       <div class="d">${dt.getDate()}</div>
-      ${tot?`<div class="inc${ex?' ex':''}">${moneyShort(tot)}</div>`: needIncome && inMonth ? `<div class="need">внести доход</div>`:''}
+      ${tot?`<div class="inc${ex?' ex':''}" title="${money(tot)}"><span class="ful">${moneyShort(tot)}</span><span class="cmp">${moneyCompact(tot)}</span></div>`: needIncome && inMonth ? `<div class="need" title="Не внесён доход"><span class="ful">внести доход</span><span class="cmp">+</span></div>`:''}
     </button>`;
   }
   $view.innerHTML = `<div class="grid">
     <section class="panel">
       <div class="monthbar">
-        <div class="row" style="gap:6px;align-items:center">
+        <div class="mleft"><span class="mname">${MONTHS[viewM]} ${viewY}</span>${(viewY===today.getFullYear()&&viewM===today.getMonth()&&selKey===TODAY)?'':'<button class="pill" data-act="today">Сегодня</button>'}</div>
+        <div class="mnav">
           <button class="iconbtn" data-act="prev" aria-label="Предыдущий месяц">‹</button>
           <button class="iconbtn" data-act="next" aria-label="Следующий месяц">›</button>
-          <span class="mname">${MONTHS[viewM]} ${viewY}</span>
         </div>
-        <button class="btn" data-act="today">Сегодня</button>
       </div>
       <div class="cal">${html}</div>
       <div class="legend">${SH_ORDER.map(c=>`<span><i style="background:var(--sh-${c})"></i>${SH[c].name}</span>`).join('')}<span>✎ изменено вручную</span></div>
@@ -591,33 +727,41 @@ function renderCal(){
       <section class="panel" id="dayPanel">${dayPanelHtml()}</section>
       <section class="panel">${monthSummaryHtml()}</section>
     </aside>
-  </div>`;
+  </div>
+  ${multi?'':`<div class="fabwrap"><button class="btn primary fab" data-act="add-income">+ Внести доход · ${parseKey(selKey).getDate()} ${MONTHS_GEN[parseKey(selKey).getMonth()].slice(0,3)}</button></div>`}`;
+}
+function entryFormula(e){
+  const pct = e.pct!=null ? ` · норма ${nf.format(e.pct)}%` : '';
+  if (e.ft) return esc(e.ft)+pct;
+  if (e.fixed) return `${nf.format(e.qty)} × ${nf2.format(e.price)} ₽ за замену`;
+  return `${nf.format(e.qty)} шт × ${nf2.format(e.price)} ₽ × ${nf.format(e.k)} × ${RATE}`+pct;
 }
 function dayPanelHtml(){
   const dt = parseKey(selKey);
   const sh = S.schedule[selKey];
   const ents = S.entries[selKey]||[];
   const tot = dayTotal(selKey);
-  return `<div class="dayhead"><span class="t">${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</span><span class="hint">${DOW_FULL[(dt.getDay()+6)%7]}</span></div>
-    <div class="label">Смена</div>
-    <div class="shiftpick">
-      ${SH_ORDER.map(c=>`<button class="chip" data-setshift="${c}" aria-pressed="${multi?brush===c:sh?.shift===c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}
-      ${(multi||sh)?`<button class="chip plain" data-setshift="" aria-pressed="${multi&&brush==='X'}">${multi?'Стереть':'Убрать'}</button>`:''}
-    </div>
-    <label class="check" style="margin:-4px 0 12px"><input type="checkbox" id="multiToggle" ${multi?'checked':''}><span>Менять сразу несколько дней</span></label>
-    ${multi?`<div class="hint" style="margin:-6px 0 12px">Выберите смену и нажимайте на дни в календаре. Отключите, чтобы вносить доход.</div>`:''}
-    ${sh?.manual?`<div class="hint" style="margin:-8px 0 12px">Изменено вручную, автозаполнение не перезапишет этот день. <button class="btn ghost" style="padding:0 4px;font-size:13px" data-act="unmanual">Вернуть авто</button></div>`:''}
-    <div class="label">Доход за день</div>
-    ${ents.length? `<div class="entries">${ents.map(e=>`<div class="entry">
-        <span class="n">${e.item?esc(e.item)+' <span class="hint" style="font-weight:500">· '+esc(e.catName)+'</span>':esc(e.catName)}${e.example?'<span class="tag">пример</span>':''}</span><span class="s">${money(e.sum)}</span>
-        <span class="f">${e.ft?`${esc(e.ft)}${e.pct!=null?` · норма ${nf.format(e.pct)}%`:''}`:e.fixed?`${nf.format(e.qty)} × ${nf2.format(e.price)} ₽ за замену`:`${nf.format(e.qty)} шт × ${nf2.format(e.price)} ₽ × ${nf.format(e.k)} × ${RATE}${e.pct!=null?` · норма ${nf.format(e.pct)}%`:''}`}</span>
-        <span class="acts"><button class="btn" data-edit="${e.id}">Изменить</button><button class="btn danger" data-del="${e.id}">Удалить</button></span>
+  const badge = sh ? `<span class="badge" style="${shDot(sh.shift)}">${SH[sh.shift].name}${sh.manual?' ✎':''}</span>` : `<span class="badge none">смена не задана</span>`;
+  const income = multi ? '' : `
+    ${ents.length ? `<div class="entries">${ents.map(e=>`<div class="entry">
+        <div class="en"><span class="n">${e.item?esc(e.item)+' <span class="sub">· '+esc(e.catName)+'</span>':esc(e.catName)}${e.example?'<span class="tag">пример</span>':''}</span><span class="s">${money(e.sum)}</span></div>
+        <div class="f">${entryFormula(e)}</div>
+        <div class="acts"><button class="lnk" data-edit="${e.id}">Изменить</button><button class="lnk bad" data-del="${e.id}">Удалить</button></div>
       </div>`).join('')}</div>
-      <div class="daytotal"><span class="label">Итого</span><span class="v">${money(tot)}</span></div>`
-      : `<div class="empty">${sh && !SH[sh.shift].work ? 'Нерабочий день. Доход можно внести, если всё же выходили.' : 'Пока ничего не внесено.'}</div>`}
-    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn primary" data-act="add-income">${ents.length?'Добавить ещё категорию':'Внести доход'}</button>
-    </div>`;
+      <div class="daytotal"><span>Итого за день</span><span class="v">${money(tot)}</span></div>`
+      : `<div class="empty">${sh && !SH[sh.shift].work ? 'Нерабочий день. Если всё же выходили, доход можно внести.' : 'За этот день ничего не внесено.'}</div>`}
+    <button class="btn primary wide" data-act="add-income">${ents.length?'+ Ещё запись':'Внести доход'}</button>
+    <div class="sep"></div>`;
+  return `<div class="dayhead"><div><div class="t">${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</div><div class="hint">${DOW_FULL[(dt.getDay()+6)%7]}</div></div>${badge}</div>
+    ${income}
+    <div class="label" style="margin-bottom:8px">${multi?'Какую смену ставить':'Смена на этот день'}</div>
+    <div class="shiftgrid">
+      ${SH_ORDER.map(c=>`<button class="sbtn" data-setshift="${c}" aria-pressed="${multi?brush===c:sh?.shift===c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}
+      <button class="sbtn plain" data-setshift="" aria-pressed="${multi&&brush==='X'}" ${(multi||sh)?'':'disabled'}><span class="dot x">✕</span>${multi?'Стереть':'Убрать'}</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="multiToggle" ${multi?'checked':''}><span class="sw" aria-hidden="true"></span><span>Менять сразу несколько дней</span></label>
+    ${multi?`<div class="hint" style="margin-top:8px">Выберите смену и нажимайте на дни в календаре. Выключите переключатель, чтобы вносить доход.</div>`:''}
+    ${sh?.manual&&!multi?`<div class="hint" style="margin-top:8px">Изменено вручную, автозаполнение этот день не тронет. <button class="lnk" data-act="unmanual">Вернуть автоматически</button></div>`:''}`;
 }
 function monthSummaryHtml(){
   const dim = new Date(viewY, viewM+1, 0).getDate();
@@ -643,6 +787,41 @@ function monthSummaryHtml(){
 }
 
 /* ---------- income modal ---------- */
+
+/* ---------- поиск изделия по краткому названию ---------- */
+const LAT2CYR = {c:'с',k:'к',x:'х',a:'а',e:'е',o:'о',p:'р',m:'м',h:'н',t:'т',b:'в',y:'у'};
+function normTokens(str){
+  let t = String(str||'').toLowerCase().replace(/ё/g,'е').replace(/[a-z]/g,ch=>LAT2CYR[ch]||ch);
+  t = t.replace(/(\d)[.,](\d)/g,'$1$2').replace(/([а-я])(?=\d)|(\d)(?=[а-я])/g,'$1$2 ').replace(/[^а-я0-9]+/g,' ');
+  return t.split(' ').filter(w=>w && w!=='х');
+}
+function scoreItem(q, it){
+  const used = new Set(); let score = 0, hit = 0;
+  for (const w of q){
+    let best = 0, bi = -1;
+    it.forEach((x,j)=>{
+      if (used.has(j)) return;
+      let sc = 0;
+      if (x===w) sc = 3;
+      else if (/^\d+$/.test(w)){ if (/^\d/.test(x) && x.startsWith(w)) sc = 2; }
+      else if (x.startsWith(w)) sc = 2;
+      if (sc>best){ best=sc; bi=j; }
+    });
+    if (best>0){ used.add(bi); score+=best; hit++; } else score-=2;
+  }
+  if (!hit) return -99;
+  return score - 0.15*(it.length-used.size);
+}
+function findItems(query){
+  const q = normTokens(query); if (!q.length) return [];
+  const out = [];
+  S.categories.forEach(c=>{
+    const names = c.fixed ? [c.name] : c.items;
+    names.forEach(n=>{ const sc = scoreItem(q, normTokens(n)); if (sc>0) out.push({cat:c, name:n, sc}); });
+  });
+  out.sort((a,b)=>b.sc-a.sc || a.name.length-b.name.length);
+  return out.slice(0,8);
+}
 function openIncome(editId){
   if (!S.categories.length){
     showModal(`<h3>Нет категорий</h3><p class="hint">Сначала добавьте хотя бы одну категорию изделий со стоимостью и нормой.</p>
@@ -652,10 +831,31 @@ function openIncome(editId){
   const existing = editId ? (S.entries[selKey]||[]).find(e=>e.id===editId) : null;
   if (existing){ const cat = S.categories.find(c=>c.id===existing.cat); if (cat) return incomeStep2(cat, existing, existing.item); }
   const dt = parseKey(selKey);
-  showModal(`<div class="steps">Шаг 1 из 2 · ${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</div>
+  const mode = S.pickMode==='item' ? 'item' : 'cat';
+  const seg = `<div class="seg" role="group" aria-label="Вариант расчёта"><button data-pickmode="cat" aria-pressed="${mode==='cat'}">По категории</button><button data-pickmode="item" aria-pressed="${mode==='item'}">По изделию</button></div>`;
+  if (mode==='cat'){
+    showModal(`<div class="steps">Шаг 1 из 2 · ${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</div>${seg}
     <h3>Какую категорию сегодня производили?</h3>
     <div class="catlist">${S.categories.map(c=>`<button class="catbtn" data-pickcat="${c.id}"><b>${esc(c.name)}</b><span class="meta">${c.fixed?nf2.format(c.price)+' ₽ за замену':nf2.format(c.price)+' ₽ · норма '+nf.format(c.norm)+' шт'}</span></button>`).join('')}</div>
     <div class="mact"><button class="btn" data-close>Отмена</button></div>`);
+    return;
+  }
+  showModal(`<div class="steps">Шаг 1 из 2 · ${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</div>${seg}
+    <h3>Какое изделие делали?</h3>
+    <input class="search" id="pickSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Например: ск-24 мв, жар 26, каст 3 инд" aria-label="Название изделия">
+    <div class="catlist" id="pickList"></div>
+    <div class="mact"><button class="btn" data-close>Отмена</button></div>`);
+  const inp = document.getElementById('pickSearch'), list = document.getElementById('pickList');
+  const draw = () => {
+    const q = inp.value.trim();
+    if (!q){ list.innerHTML = `<div class="empty">Пишите коротко, как в цеху: «ск-24 мв» найдёт «Ск 240 МВ», «жар 26» найдёт «Жаровня 260». Лишние символы можно не вводить.</div>`; return; }
+    const hits = findItems(q);
+    list.innerHTML = hits.length ? hits.map((h,i)=>`<button class="catbtn${i===0?' top':''}" data-pickcat="${h.cat.id}" ${h.cat.fixed?'':`data-item="${esc(h.name)}"`}><b>${esc(h.name)}</b><span class="meta">${esc(h.cat.name)}${h.cat.fixed?'':' · '+nf2.format(h.cat.price)+' ₽'}</span></button>`).join('')
+      : `<div class="empty">Ничего не нашлось. Попробуйте другое написание или выберите вариант «По категории».</div>`;
+  };
+  inp.addEventListener('input', draw);
+  inp.addEventListener('keydown', ev=>{ if (ev.key==='Enter'){ const f = list.querySelector('.catbtn'); if (f){ ev.preventDefault(); f.click(); } } });
+  draw(); setTimeout(()=>inp.focus(), 30);
 }
 function incomeStep2(cat, existing, item){
   showModal(`<div class="steps">Шаг 2 из 2 · ${esc(cat.name)}${item?' · '+esc(item):''}</div>
@@ -756,59 +956,53 @@ function renderSched(){
 }
 
 /* ---------- categories tab ---------- */
+const openCats = new Set();
 function renderCats(){
   $view.innerHTML = `<div class="stack">
-    <section class="panel">
-      <h2>Как считается доход</h2>
-      <div class="num" style="font-size:14px">доход = количество × стоимость × коэффициент × множитель. Множитель по умолчанию ${RATE}, в каждой категории его можно изменить.</div>
-      <p class="hint" style="margin:8px 0 0">Стоимость и норма берутся из категории. Коэффициент зависит от количества изделий за смену: берётся строка с наибольшим порогом в штуках, который вы достигли. Цифры перенесены из служебной записки от 23 октября 2025 года (категории №1–6), расценки уменьшены на 0,1 ₽ от указанных в записке. Для расчёта нужна только категория и количество. Цены в уже внесённых днях сохраняются; чтобы применить новые цифры к старым записям, нажмите «Пересчитать».</p>
-    </section>
+    <details class="panel info"><summary>Как считается доход</summary>
+      <p class="formula-line">Доход = количество × стоимость × коэффициент × множитель</p>
+      <p class="hint">Коэффициент зависит от количества изделий за смену: берётся строка с наибольшим порогом, который вы достигли. Множитель по умолчанию ${RATE}, его можно изменить в каждой категории. Новые цифры применяются к новым записям, а к прошлым дням их применит кнопка «Пересчитать прошлые записи».</p>
+    </details>
     <div class="cats">${S.categories.map(catCard).join('')}
-      <button class="panel" data-act="add-cat" style="border-style:dashed;display:grid;place-items:center;min-height:160px;color:var(--muted);font-weight:600">+ Добавить категорию</button>
+      <button class="addcat" data-act="add-cat">+ Добавить категорию</button>
     </div>
   </div>`;
 }
 function rateBlock(c){
   const demoQty = c.fixed ? 1 : (c.norm||100);
   const r = calcSum(c, demoQty);
-  return `<div class="field"><label class="label" for="r-${c.id}">Множитель (в формуле 0,45)</label>
+  return `<div class="field"><label class="label" for="r-${c.id}">Множитель</label>
     <input id="r-${c.id}" class="num" inputmode="decimal" data-f="rate" value="${rateOf(c)}">
-    <span class="hint">Доход = количество × стоимость × коэффициент × множитель. Пример: ${nf.format(demoQty)} шт → ${esc(r.ft)} = <b>${money(r.sum)}</b></span>
+    <span class="hint">Пример: ${nf.format(demoQty)} шт → ${esc(r.ft)} = <b>${money(r.sum)}</b></span>
   </div>`;
 }
 function catCard(c){
-  if (c.fixed) return `<section class="panel cat" data-cat="${c.id}">
-    <div class="head"><input value="${esc(c.name)}" data-f="name" aria-label="Название категории"><span class="tag">фикс. оплата</span></div>
-    <div class="field"><label class="label">Оплата за одну замену, ₽</label><input class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
-    ${rateBlock(c)}
-    <div class="row" style="gap:6px;justify-content:space-between">
-      <button class="btn" data-recalc>Пересчитать прошлые записи</button>
-      <button class="btn danger" data-rmcat>Удалить</button>
-    </div>
-  </section>`;
+  const sub = c.fixed ? `${nf2.format(c.price)} ₽ за замену` : `${nf2.format(c.price)} ₽ · норма ${nf.format(c.norm)} шт${rateOf(c)!==RATE?' · ×'+nf.format(rateOf(c)):''}`;
+  const head = `<summary><span class="ct"><span class="cn">${esc(c.name)}</span><span class="cs">${sub}</span></span><span class="chev" aria-hidden="true">›</span></summary>`;
+  const nameF = `<div class="field"><label class="label" for="n-${c.id}">Название</label><input id="n-${c.id}" value="${esc(c.name)}" data-f="name"></div>`;
+  const btns = `<div class="row" style="gap:8px;justify-content:space-between"><button class="btn" data-recalc>Пересчитать прошлые записи</button><button class="btn danger" data-rmcat>Удалить</button></div>`;
+  if (c.fixed) return `<section class="panel cat" data-cat="${c.id}"><details data-catd="${c.id}" ${openCats.has(c.id)?'open':''}>${head}
+    <div class="cbody">${nameF}
+    <div class="field"><label class="label" for="p-${c.id}">Оплата за одну замену, ₽</label><input id="p-${c.id}" class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
+    ${rateBlock(c)}${btns}</div></details></section>`;
   const rows = [...c.coefs].map((r,i)=>({...r,i}));
-  return `<section class="panel cat" data-cat="${c.id}">
-    <div class="head"><input value="${esc(c.name)}" data-f="name" aria-label="Название категории">${c.memo?'<span class="tag">по записке</span>':''}</div>
+  return `<section class="panel cat" data-cat="${c.id}"><details data-catd="${c.id}" ${openCats.has(c.id)?'open':''}>${head}
+    <div class="cbody">${nameF}
     <div class="row">
-      <div class="field"><label class="label">Стоимость изделия, ₽</label><input class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
-      <div class="field"><label class="label">Сменная норма, шт</label><input class="num" inputmode="decimal" data-f="norm" value="${c.norm}"></div>
+      <div class="field"><label class="label" for="p-${c.id}">Стоимость, ₽</label><input id="p-${c.id}" class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
+      <div class="field"><label class="label" for="m-${c.id}">Норма за смену, шт</label><input id="m-${c.id}" class="num" inputmode="decimal" data-f="norm" value="${c.norm}"></div>
     </div>
     <div>
-      <div class="label" style="margin-bottom:4px">Коэффициент от выполнения нормы</div>
+      <div class="label" style="margin-bottom:6px">Коэффициент по выработке</div>
       <table class="ktable"><thead><tr><th>От, шт за смену</th><th>Коэффициент</th><th></th></tr></thead><tbody>
         ${rows.map(r=>`<tr><td><input inputmode="decimal" data-coef="${r.i}" data-cf="min" value="${r.min}" aria-label="Порог, штук за смену"></td><td><input inputmode="decimal" data-coef="${r.i}" data-cf="k" value="${r.k}" aria-label="Коэффициент"></td><td><button class="x" data-rmcoef="${r.i}" aria-label="Удалить строку">×</button></td></tr>`).join('')}
       </tbody></table>
-      <button class="btn ghost" data-addcoef style="padding:6px 4px">+ строка</button>
+      <button class="lnk" data-addcoef style="margin-top:6px">+ Добавить строку</button>
     </div>
     ${rateBlock(c)}
-    <details><summary class="hint" style="cursor:pointer">Изделия по записке (${c.items.length}), для справки</summary><textarea data-f="items" rows="5" style="margin-top:6px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;font-size:13px" aria-label="Изделия категории">${esc(c.items.join('\n'))}</textarea></details>
-    <div class="row" style="gap:6px;justify-content:space-between">
-      <button class="btn" data-recalc>Пересчитать прошлые записи</button>
-      <button class="btn danger" data-rmcat>Удалить</button>
-    </div>
-  </section>`;
+    <details class="subd"><summary>Изделия категории (${c.items.length})</summary><textarea data-f="items" rows="5" aria-label="Изделия категории, по одному в строке">${esc(c.items.join('\n'))}</textarea></details>
+    ${btns}</div></details></section>`;
 }
-
 
 /* ---------- data tab: резервная копия и загрузка ---------- */
 let importing = null;
@@ -820,6 +1014,7 @@ function renderData(){
   $view.innerHTML = `<div class="sched">
     <section class="panel stack">
       <h2>Сохранить в файл</h2>
+      <p class="hint" style="margin:-4px 0 0">${IS_APP?'Сейчас данные хранятся только на этом устройстве.':'Данные хранятся в вашем аккаунте Claude, а в браузере остаётся копия.'}</p>
       <p class="hint" style="margin:0">В файл попадает всё: категории и расценки, настройки графика, смены по дням и весь внесённый доход. Храните копию в облаке или пересылайте себе, чтобы перенести данные на другое устройство.</p>
       <div class="kpi">
         <div><div class="label">Категорий</div><div class="v">${S.categories.length}</div></div>
@@ -938,7 +1133,7 @@ document.addEventListener('click', e=>{
       for (let d=new Date(from); d<=to; d.setDate(d.getDate()+1)){ const k=keyOf(d); if (S.schedule[k] && !(S.gen.keepManual && S.schedule[k].manual)){ delete S.schedule[k]; n++; } }
       save(); toast(`Очищено дней: ${n}`);
     }
-    else if (a==='add-cat'){ S.categories.push({id:uid(),name:'Новая категория',price:0,norm:0,items:[],coefs:[{min:0,k:1}]}); save(); }
+    else if (a==='add-cat'){ const nid=uid(); S.categories.push({id:nid,name:'Новая категория',price:0,norm:0,items:[],coefs:[{min:0,k:1}]}); openCats.add(nid); save(); }
     render(); return;
   }
   const im = t.closest('[data-import]'); if (im){ applyImport(im.dataset.import); return; }
@@ -952,7 +1147,6 @@ document.addEventListener('click', e=>{
     selKey = k;
     const d = parseKey(k); if (d.getMonth()!==viewM){ viewY=d.getFullYear(); viewM=d.getMonth(); }
     render();
-    if (!multi && matchMedia('(max-width:900px)').matches) document.getElementById('dayPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
     return;
   }
   const ss = t.closest('[data-setshift]');
@@ -960,6 +1154,7 @@ document.addEventListener('click', e=>{
   const ed = t.closest('[data-edit]'); if (ed){ openIncome(ed.dataset.edit); return; }
   const dl = t.closest('[data-del]');
   if (dl){ S.entries[selKey]=(S.entries[selKey]||[]).filter(x=>x.id!==dl.dataset.del); if(!S.entries[selKey].length) delete S.entries[selKey]; save(); render(); toast('Запись удалена'); return; }
+  const pm = t.closest('[data-pickmode]'); if (pm){ S.pickMode = pm.dataset.pickmode; save(); openIncome(); return; }
   const pc = t.closest('[data-pickcat]'); if (pc){ incomeStep2(S.categories.find(c=>c.id===pc.dataset.pickcat), null, pc.dataset.item||''); return; }
   const pr = t.closest('[data-preset]'); if (pr){ S.gen.preset = pr.dataset.preset; save(); render(); return; }
   const as = t.closest('[data-addseq]'); if (as){ S.gen.custom.push(as.dataset.addseq); save(); render(); return; }
@@ -1002,6 +1197,7 @@ document.addEventListener('change', e=>{
     delete c.example; save(); render();
   }
 });
+document.addEventListener('toggle', e=>{ const d=e.target; const id=d&&d.dataset&&d.dataset.catd; if (id){ if (d.open) openCats.add(id); else openCats.delete(id); } }, true);
 document.addEventListener('keydown', e=>{ if (e.key==='Escape'){ closeModal(); closeMenu(); } });
 function confirmModal(title, text, onYes){
   showModal(`<h3>${esc(title)}</h3><p class="hint" style="margin:0">${esc(text)}</p><div class="mact"><button class="btn" data-close>Отмена</button><button class="btn primary" id="yesBtn">Удалить</button></div>`);

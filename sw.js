@@ -1,6 +1,6 @@
 // Офлайн-кэш приложения «Смена и выработка».
 // После изменения файлов увеличьте номер версии, чтобы устройство подтянуло обновление.
-const VERSION = 'smena-v7';
+const VERSION = 'smena-v9';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
