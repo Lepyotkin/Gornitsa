@@ -336,15 +336,70 @@ function coefFor(cat, qty){
   for (const r of rows) if (qty>=r.min){ k=r.k; from=r.min; }
   return {k, pct, from};
 }
-function makeEntry(cat, qty, example, item){
-  if (cat.fixed){
-    const e = {id:uid(), cat:cat.id, catName:cat.name, qty, price:cat.price, fixed:true, k:1, pct:null, sum:Math.round(qty*cat.price*100)/100};
-    if (example) e.example = true;
-    return e;
+/* ---------- формула дохода ---------- */
+const VAR_ALIASES = {
+  'количество':'qty','кол':'qty','qty':'qty',
+  'стоимость':'price','цена':'price','расценка':'price','price':'price',
+  'коэффициент':'k','коэф':'k','k':'k',
+  'норма':'norm','norm':'norm',
+  'выполнение':'pct','pct':'pct',
+};
+const FN_ALIASES = {'min':Math.min,'мин':Math.min,'max':Math.max,'макс':Math.max,'round':Math.round,'округл':Math.round,'floor':Math.floor,'ceil':Math.ceil};
+function tokenize(src){
+  const out=[]; const re=/\s*(?:(\d+(?:[.,]\d+)?|[.,]\d+)|([A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё_0-9]*)|([-+*/×÷xхXХ(),^]))/y;
+  let pos=0; src=String(src||'');
+  while (pos<src.length){
+    if (/^\s*$/.test(src.slice(pos))) break;
+    re.lastIndex=pos; const m=re.exec(src);
+    if (!m) throw new Error('Не понятен символ «'+src.slice(pos).trim()[0]+'»');
+    pos=re.lastIndex;
+    if (m[1]!==undefined) out.push({t:'n',v:parseFloat(m[1].replace(',','.'))});
+    else if (m[2]!==undefined) out.push({t:'i',v:m[2].toLowerCase(),raw:m[2]});
+    else { let o=m[3]; if ('×xхXХ'.includes(o)) o='*'; if (o==='÷') o='/'; out.push({t:'o',v:o}); }
   }
-  const {k,pct} = coefFor(cat, qty);
-  const sum = Math.round(qty*cat.price*k*RATE*100)/100;
-  const e = {id:uid(), cat:cat.id, catName:cat.name, qty, price:cat.price, norm:cat.norm, pct:pct===null?null:Math.round(pct*10)/10, k, sum};
+  return out;
+}
+// разбор и вычисление; возвращает {value, text}: text — формула с подставленными числами
+function evalFormula(src, vars){
+  const tk=tokenize(src); if(!tk.length) throw new Error('Формула пустая');
+  let i=0; const view=[];
+  const peek=()=>tk[i]; const eat=()=>tk[i++];
+  const fmtN=v=>nf.format(Math.round(v*1e6)/1e6);
+  function expr(){ let v=term(); while(peek()&&(peek().v==='+'||peek().v==='-')&&peek().t==='o'){ const o=eat().v; view.push(o==='-'?'−':'+'); const r=term(); v=o==='+'?v+r:v-r; } return v; }
+  function term(){ let v=unary(); while(peek()&&peek().t==='o'&&(peek().v==='*'||peek().v==='/')){ const o=eat().v; view.push(o==='*'?'×':'÷'); const r=unary(); if(o==='/'&&r===0) throw new Error('Деление на ноль'); v=o==='*'?v*r:v/r; } return v; }
+  function unary(){ if(peek()&&peek().t==='o'&&(peek().v==='-'||peek().v==='+')){ const o=eat().v; view.push(o==='-'?'−':'+'); const v=unary(); return o==='-'?-v:v; } return pow(); }
+  function pow(){ const b=atom(); if(peek()&&peek().t==='o'&&peek().v==='^'){ eat(); view.push('^'); return Math.pow(b,unary()); } return b; }
+  function atom(){
+    const t=eat(); if(!t) throw new Error('Формула обрывается');
+    if(t.t==='n'){ view.push(fmtN(t.v)); return t.v; }
+    if(t.t==='o'&&t.v==='('){ view.push('('); const v=expr(); const c=eat(); if(!c||c.v!==')') throw new Error('Не хватает «)»'); view.push(')'); return v; }
+    if(t.t==='i'){
+      if (peek()&&peek().v==='('){
+        const fn=FN_ALIASES[t.v]; if(!fn) throw new Error('Неизвестная функция «'+t.raw+'»');
+        eat(); view.push(t.v+'('); const args=[]; if(peek()&&peek().v!==')'){ args.push(expr()); while(peek()&&peek().v===','){ eat(); view.push(', '); args.push(expr()); } }
+        const c=eat(); if(!c||c.v!==')') throw new Error('Не хватает «)»'); view.push(')'); return fn(...args);
+      }
+      const key=VAR_ALIASES[t.v]; if(!key) throw new Error('Неизвестное слово «'+t.raw+'». Доступно: количество, стоимость, коэффициент, норма');
+      const v=vars[key]||0; view.push(fmtN(v)); return v;
+    }
+    throw new Error('Лишний символ «'+(t.v)+'»');
+  }
+  const value=expr(); if(i<tk.length) throw new Error('Лишнее в конце формулы');
+  if(!isFinite(value)) throw new Error('Результат не число');
+  return {value, text:view.join(' ').replace(/\( /g,'(').replace(/ \)/g,')').replace(/ , /g,', ')};
+}
+function rateOf(cat){ return (cat.rate!==undefined && cat.rate!==null && isFinite(cat.rate)) ? cat.rate : (cat.fixed ? 1 : RATE); }
+function defaultFormula(cat){ return (cat.fixed && rateOf(cat)===1) ? 'количество * стоимость' : 'количество * стоимость * коэффициент * '+String(rateOf(cat)); }
+function calcSum(cat, qty){
+  const {k,pct,from} = cat.fixed ? {k:1,pct:null,from:0} : coefFor(cat, qty);
+  const vars = {qty, price:cat.price, k, norm:cat.norm||0, pct:pct||0};
+  const r = evalFormula(defaultFormula(cat), vars);
+  return {k, pct, from, sum:Math.round(r.value*100)/100, ft:r.text};
+}
+function makeEntry(cat, qty, example, item){
+  const r = calcSum(cat, qty);
+  const e = {id:uid(), cat:cat.id, catName:cat.name, qty, price:cat.price, norm:cat.norm, pct:r.pct===null?null:Math.round(r.pct*10)/10, k:r.k, sum:r.sum, ft:r.ft};
+  if (cat.fixed) e.fixed = true;
   if (example) e.example = true;
   if (item) e.item = item;
   return e;
@@ -440,7 +495,7 @@ function migrate(d){
     if (!st.categories.some(c=>c.id==='zf')) st.categories.push(...extraCats());
     st.v = 5;
   }
-  st.categories.forEach(c=>{ if (!Array.isArray(c.items)) c.items=[]; });
+  st.categories.forEach(c=>{ if (!Array.isArray(c.items)) c.items=[]; delete c.formula; });
   return st;
 }
 function defaultStateShell(){
@@ -543,7 +598,7 @@ function dayPanelHtml(){
     <div class="label">Доход за день</div>
     ${ents.length? `<div class="entries">${ents.map(e=>`<div class="entry">
         <span class="n">${e.item?esc(e.item)+' <span class="hint" style="font-weight:500">· '+esc(e.catName)+'</span>':esc(e.catName)}${e.example?'<span class="tag">пример</span>':''}</span><span class="s">${money(e.sum)}</span>
-        <span class="f">${e.fixed?`${nf.format(e.qty)} × ${nf2.format(e.price)} ₽ за замену`:`${nf.format(e.qty)} шт × ${nf2.format(e.price)} ₽ × ${nf.format(e.k)} × ${RATE}${e.pct!=null?` · норма ${nf.format(e.pct)}%`:''}`}</span>
+        <span class="f">${e.ft?`${esc(e.ft)}${e.pct!=null?` · норма ${nf.format(e.pct)}%`:''}`:e.fixed?`${nf.format(e.qty)} × ${nf2.format(e.price)} ₽ за замену`:`${nf.format(e.qty)} шт × ${nf2.format(e.price)} ₽ × ${nf.format(e.k)} × ${RATE}${e.pct!=null?` · норма ${nf.format(e.pct)}%`:''}`}</span>
         <span class="acts"><button class="btn" data-edit="${e.id}">Изменить</button><button class="btn danger" data-del="${e.id}">Удалить</button></span>
       </div>`).join('')}</div>
       <div class="daytotal"><span class="label">Итого</span><span class="v">${money(tot)}</span></div>`
@@ -603,23 +658,16 @@ function incomeStep2(cat, existing, item){
   const inp = document.getElementById('qtyInput');
   const upd = () => {
     const q = num(inp.value);
-    if (cat.fixed){
-      document.getElementById('calcBox').innerHTML = `
-        <div class="r"><span>Оплата за одну замену</span><span>${nf2.format(cat.price)} ₽</span></div>
-        <div class="formula">${nf.format(q)} × ${nf2.format(cat.price)}</div>
-        <div class="res">${money(Math.round(q*cat.price*100)/100)}</div>`;
-      document.getElementById('saveIncome').disabled = !(q>0);
-      return;
-    }
-    const {k,pct,from} = coefFor(cat,q);
-    const sum = q*cat.price*k*RATE;
-    document.getElementById('calcBox').innerHTML = `
-      <div class="r"><span>Стоимость изделия</span><span>${nf2.format(cat.price)} ₽</span></div>
+    const r = calcSum(cat,q);
+    const rows = cat.fixed
+      ? `<div class="r"><span>Стоимость</span><span>${nf2.format(cat.price)} ₽</span></div>`
+      : `<div class="r"><span>Стоимость изделия</span><span>${nf2.format(cat.price)} ₽</span></div>
       <div class="r"><span>Сменная норма</span><span>${nf.format(cat.norm)} шт</span></div>
-      <div class="r"><span>Выполнение нормы</span><span>${pct===null?'—':nf.format(Math.round(pct*10)/10)+' %'}</span></div>
-      <div class="r"><span>Коэффициент нормы</span><span>${nf.format(k)}${from>0?` <span class="hint">(от ${nf.format(from)} шт)</span>`:''}</span></div>
-      <div class="formula">${nf.format(q)} × ${nf2.format(cat.price)} × ${nf.format(k)} × ${RATE}</div>
-      <div class="res">${money(Math.round(sum*100)/100)}</div>`;
+      <div class="r"><span>Выполнение нормы</span><span>${r.pct===null?'—':nf.format(Math.round(r.pct*10)/10)+' %'}</span></div>
+      <div class="r"><span>Коэффициент нормы</span><span>${nf.format(r.k)}${r.from>0?` <span class="hint">(от ${nf.format(r.from)} шт)</span>`:''}</span></div>`;
+    document.getElementById('calcBox').innerHTML = rows + `
+      <div class="formula">${esc(r.ft)}</div>
+      <div class="res">${money(r.sum)}</div>`;
     document.getElementById('saveIncome').disabled = !(q>0);
   };
   inp.addEventListener('input', upd); upd();
@@ -700,7 +748,7 @@ function renderCats(){
   $view.innerHTML = `<div class="stack">
     <section class="panel">
       <h2>Как считается доход</h2>
-      <div class="num" style="font-size:14px">доход = количество × стоимость изделия × коэффициент нормы × ${RATE}</div>
+      <div class="num" style="font-size:14px">доход = количество × стоимость × коэффициент × множитель. Множитель по умолчанию ${RATE}, в каждой категории его можно изменить.</div>
       <p class="hint" style="margin:8px 0 0">Стоимость и норма берутся из категории. Коэффициент зависит от количества изделий за смену: берётся строка с наибольшим порогом в штуках, который вы достигли. Цифры перенесены из служебной записки от 23 октября 2025 года (категории №1–6), расценки уменьшены на 0,1 ₽ от указанных в записке. Для расчёта нужна только категория и количество. Цены в уже внесённых днях сохраняются; чтобы применить новые цифры к старым записям, нажмите «Пересчитать».</p>
     </section>
     <div class="cats">${S.categories.map(catCard).join('')}
@@ -708,11 +756,19 @@ function renderCats(){
     </div>
   </div>`;
 }
+function rateBlock(c){
+  const demoQty = c.fixed ? 1 : (c.norm||100);
+  const r = calcSum(c, demoQty);
+  return `<div class="field"><label class="label" for="r-${c.id}">Множитель (в формуле 0,45)</label>
+    <input id="r-${c.id}" class="num" inputmode="decimal" data-f="rate" value="${rateOf(c)}">
+    <span class="hint">Доход = количество × стоимость × коэффициент × множитель. Пример: ${nf.format(demoQty)} шт → ${esc(r.ft)} = <b>${money(r.sum)}</b></span>
+  </div>`;
+}
 function catCard(c){
   if (c.fixed) return `<section class="panel cat" data-cat="${c.id}">
     <div class="head"><input value="${esc(c.name)}" data-f="name" aria-label="Название категории"><span class="tag">фикс. оплата</span></div>
     <div class="field"><label class="label">Оплата за одну замену, ₽</label><input class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
-    <p class="hint" style="margin:0">Без нормы, коэффициента и множителя 0,45: доход = количество замен × оплата.</p>
+    ${rateBlock(c)}
     <div class="row" style="gap:6px;justify-content:space-between">
       <button class="btn" data-recalc>Пересчитать прошлые записи</button>
       <button class="btn danger" data-rmcat>Удалить</button>
@@ -732,6 +788,7 @@ function catCard(c){
       </tbody></table>
       <button class="btn ghost" data-addcoef style="padding:6px 4px">+ строка</button>
     </div>
+    ${rateBlock(c)}
     <details><summary class="hint" style="cursor:pointer">Изделия по записке (${c.items.length}), для справки</summary><textarea data-f="items" rows="5" style="margin-top:6px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;font-size:13px" aria-label="Изделия категории">${esc(c.items.join('\n'))}</textarea></details>
     <div class="row" style="gap:6px;justify-content:space-between">
       <button class="btn" data-recalc>Пересчитать прошлые записи</button>
@@ -923,6 +980,7 @@ document.addEventListener('change', e=>{
   if (card){
     const c = S.categories.find(x=>x.id===card.dataset.cat);
     if (t.dataset.f==='name') c.name = t.value.trim()||'Без названия';
+    if (t.dataset.f==='rate'){ const v=num(t.value); if (t.value.trim()==='' || v<=0){ toast('Множитель должен быть больше нуля'); render(); return; } c.rate = v; }
     if (t.dataset.f==='price') c.price = num(t.value);
     if (t.dataset.f==='norm') c.norm = num(t.value);
     if (t.dataset.f==='items') c.items = t.value.split('\n').map(x=>x.trim()).filter(Boolean);
