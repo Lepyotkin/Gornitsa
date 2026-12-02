@@ -12,7 +12,7 @@
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>Смена и выработка</title>
+<title>Литейный</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -76,9 +76,16 @@ button{cursor:pointer}
 .sync{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
 .sync.db i{background:var(--ok)} .sync.local i{background:var(--warn)}
-.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
-.tabs button{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.brand{flex:1;min-width:0}
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:190px;z-index:40;box-shadow:0 10px 28px rgba(0,0,0,.22);display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{border:0;background:none;text-align:left;padding:11px 12px;border-radius:8px;font-weight:600;font-size:15px}
+.menu button:hover{background:var(--surface-2)}
+.menu button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.backrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.backrow .t{font-family:var(--f-display);font-weight:700;font-size:18px}
 
 .banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--accent-soft);border-radius:var(--r);padding:10px 14px;font-size:14px}
 .banner b{font-weight:700}
@@ -234,16 +241,22 @@ button{cursor:pointer}
 <div class="wrap" id="app">
   <header class="top">
     <div class="brand">
-      <h1>Смена и выработка</h1>
+      <div class="titlerow">
+        <h1>Литейный</h1>
+        <div class="menuwrap">
+          <button class="iconbtn" id="gear" aria-label="Настройки" aria-haspopup="true" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+          <div class="menu" id="menu" role="menu" hidden>
+            <button role="menuitem" data-tab="sched">График смен</button>
+            <button role="menuitem" data-tab="cats">Категории</button>
+            <button role="menuitem" data-tab="data">Данные</button>
+          </div>
+        </div>
+      </div>
       <span class="sync" id="sync"><i></i><span>загрузка…</span></span>
       <button class="btn primary" id="installBtn" hidden>Установить приложение</button>
     </div>
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="cal" aria-selected="true">Календарь</button>
-      <button role="tab" data-tab="sched" aria-selected="false">График смен</button>
-      <button role="tab" data-tab="cats" aria-selected="false">Категории</button>
-      <button role="tab" data-tab="data" aria-selected="false">Данные</button>
-    </nav>
   </header>
   <div id="banner"></div>
   <main id="view"></main>
@@ -508,8 +521,7 @@ function defaultStateShell(){
 let tab = 'cal';
 let viewY = today.getFullYear(), viewM = today.getMonth();
 let selKey = TODAY;
-let brush = null;
-try { const t = localStorage.getItem('smena-tab'); if (t && ['cal','sched','cats','data'].includes(t)) tab = t; } catch(e){}
+let brush = null, multi = false;
 
 const $view = document.getElementById('view');
 function toast(msg){
@@ -519,12 +531,13 @@ function toast(msg){
 }
 
 function render(){
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.tab===tab)));
+  document.querySelectorAll('#menu button').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.tab===tab)));
   renderBanner();
   if (tab==='cal') renderCal();
   else if (tab==='sched') renderSched();
   else if (tab==='cats') renderCats();
   else renderData();
+  if (tab!=='cal') $view.insertAdjacentHTML('afterbegin', `<div class="backrow"><button class="btn" data-act="to-cal">‹ Календарь</button><span class="t">${{sched:'График смен',cats:'Категории',data:'Данные'}[tab]||''}</span></div>`);
 }
 function renderBanner(){
   const b = document.getElementById('banner');
@@ -556,13 +569,6 @@ function renderCal(){
       ${tot?`<div class="inc${ex?' ex':''}">${moneyShort(tot)}</div>`: needIncome && inMonth ? `<div class="need">внести доход</div>`:''}
     </button>`;
   }
-  const brushHtml = `<div class="brush"><span class="label">Ручная правка</span>
-    <button class="chip plain" data-brush="" aria-pressed="${brush===null}">Выкл.</button>
-    ${SH_ORDER.map(c=>`<button class="chip" data-brush="${c}" aria-pressed="${brush===c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}
-    <button class="chip plain" data-brush="X" aria-pressed="${brush==='X'}">Стереть</button>
-  </div>
-  ${brush?`<div class="hint" style="margin:-4px 0 10px">Нажимайте на дни, чтобы поставить «${brush==='X'?'пусто':SH[brush].name}». Отключите кисть, чтобы вносить доход.</div>`:''}`;
-
   $view.innerHTML = `<div class="grid">
     <section class="panel">
       <div class="monthbar">
@@ -573,7 +579,6 @@ function renderCal(){
         </div>
         <button class="btn" data-act="today">Сегодня</button>
       </div>
-      ${brushHtml}
       <div class="cal">${html}</div>
       <div class="legend">${SH_ORDER.map(c=>`<span><i style="background:var(--sh-${c})"></i>${SH[c].name}</span>`).join('')}<span>✎ изменено вручную</span></div>
     </section>
@@ -591,9 +596,11 @@ function dayPanelHtml(){
   return `<div class="dayhead"><span class="t">${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</span><span class="hint">${DOW_FULL[(dt.getDay()+6)%7]}</span></div>
     <div class="label">Смена</div>
     <div class="shiftpick">
-      ${SH_ORDER.map(c=>`<button class="chip" data-setshift="${c}" aria-pressed="${sh?.shift===c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}
-      ${sh?`<button class="chip plain" data-setshift="">Убрать</button>`:''}
+      ${SH_ORDER.map(c=>`<button class="chip" data-setshift="${c}" aria-pressed="${multi?brush===c:sh?.shift===c}"><span class="dot" style="${shDot(c)}">${SH[c].short}</span>${SH[c].name}</button>`).join('')}
+      ${(multi||sh)?`<button class="chip plain" data-setshift="" aria-pressed="${multi&&brush==='X'}">${multi?'Стереть':'Убрать'}</button>`:''}
     </div>
+    <label class="check" style="margin:-4px 0 12px"><input type="checkbox" id="multiToggle" ${multi?'checked':''}><span>Менять сразу несколько дней</span></label>
+    ${multi?`<div class="hint" style="margin:-6px 0 12px">Выберите смену и нажимайте на дни в календаре. Отключите, чтобы вносить доход.</div>`:''}
     ${sh?.manual?`<div class="hint" style="margin:-8px 0 12px">Изменено вручную, автозаполнение не перезапишет этот день. <button class="btn ghost" style="padding:0 4px;font-size:13px" data-act="unmanual">Вернуть авто</button></div>`:''}
     <div class="label">Доход за день</div>
     ${ents.length? `<div class="entries">${ents.map(e=>`<div class="entry">
@@ -886,12 +893,13 @@ function applyImport(mode){
 }
 
 /* ---------- events ---------- */
-document.querySelector('.tabs').addEventListener('click', e=>{
-  const b = e.target.closest('[data-tab]'); if (!b) return;
-  tab = b.dataset.tab; try{ localStorage.setItem('smena-tab',tab); }catch(_){}
-  render();
-});
+function closeMenu(){ const m=document.getElementById('menu'); m.hidden=true; document.getElementById('gear').setAttribute('aria-expanded','false'); }
 document.addEventListener('click', e=>{
+  const g0 = e.target.closest('#gear');
+  if (g0){ const m=document.getElementById('menu'); const open=m.hidden; m.hidden=!open; g0.setAttribute('aria-expanded',String(open)); return; }
+  const tb = e.target.closest('[data-tab]');
+  if (tb){ tab=tb.dataset.tab; closeMenu(); render(); window.scrollTo(0,0); return; }
+  if (!e.target.closest('#menu')) closeMenu();
   const t = e.target;
   if (t.matches('[data-overlay]') || t.closest('[data-close]')) { closeModal(); return; }
   const a = t.closest('[data-act]')?.dataset.act;
@@ -903,6 +911,7 @@ document.addEventListener('click', e=>{
     else if (a==='back-cat'){ openIncome(); return; }
     else if (a==='go-cats'){ closeModal(); tab='cats'; }
     else if (a==='go-sched'){ tab='sched'; }
+    else if (a==='to-cal'){ tab='cal'; window.scrollTo(0,0); }
     else if (a==='export'){ doExport(); return; }
     else if (a==='dismiss-cycle'){ S.cycleUnset=false; save(); }
     else if (a==='unmanual'){ if (S.schedule[selKey]) delete S.schedule[selKey].manual; save(); }
@@ -931,20 +940,18 @@ document.addEventListener('click', e=>{
   const day = t.closest('[data-day]');
   if (day){
     const k = day.dataset.day;
-    if (brush!==null){
+    if (multi && brush!==null){
       if (brush==='X') delete S.schedule[k]; else S.schedule[k] = {shift:brush, manual:true};
       save();
     }
     selKey = k;
     const d = parseKey(k); if (d.getMonth()!==viewM){ viewY=d.getFullYear(); viewM=d.getMonth(); }
     render();
-    if (brush===null && matchMedia('(max-width:900px)').matches) document.getElementById('dayPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+    if (!multi && matchMedia('(max-width:900px)').matches) document.getElementById('dayPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
     return;
   }
-  const br = t.closest('[data-brush]');
-  if (br){ brush = br.dataset.brush || null; render(); return; }
   const ss = t.closest('[data-setshift]');
-  if (ss){ const c = ss.dataset.setshift; if (c) S.schedule[selKey]={shift:c,manual:true}; else delete S.schedule[selKey]; save(); render(); return; }
+  if (ss){ const c = ss.dataset.setshift; if (multi){ brush = c||'X'; render(); return; } if (c) S.schedule[selKey]={shift:c,manual:true}; else delete S.schedule[selKey]; save(); render(); return; }
   const ed = t.closest('[data-edit]'); if (ed){ openIncome(ed.dataset.edit); return; }
   const dl = t.closest('[data-del]');
   if (dl){ S.entries[selKey]=(S.entries[selKey]||[]).filter(x=>x.id!==dl.dataset.del); if(!S.entries[selKey].length) delete S.entries[selKey]; save(); render(); toast('Запись удалена'); return; }
@@ -972,6 +979,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('change', e=>{
   const t = e.target;
   if (t.id==='importFile' && t.files?.[0]){ readImport(t.files[0]); t.value=''; return; }
+  if (t.id==='multiToggle'){ multi=t.checked; brush = multi ? (S.schedule[selKey]?.shift || 'M') : null; render(); return; }
   if (t.id==='gStart'){ S.gen.start=t.value||S.gen.start; save(); render(); }
   if (t.id==='gFrom'){ S.gen.from=t.value||S.gen.from; save(); render(); }
   if (t.id==='gTo'){ S.gen.to=t.value||S.gen.to; save(); render(); }
@@ -989,7 +997,7 @@ document.addEventListener('change', e=>{
     delete c.example; save(); render();
   }
 });
-document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeModal(); });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape'){ closeModal(); closeMenu(); } });
 function confirmModal(title, text, onYes){
   showModal(`<h3>${esc(title)}</h3><p class="hint" style="margin:0">${esc(text)}</p><div class="mact"><button class="btn" data-close>Отмена</button><button class="btn primary" id="yesBtn">Удалить</button></div>`);
   document.getElementById('yesBtn').onclick = ()=>{ closeModal(); onYes(); };
