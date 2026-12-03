@@ -363,6 +363,28 @@ button{cursor:pointer}
 /* подвал */
 .foot{border-top:0;margin-top:4px;padding:10px 12px 0;opacity:.9}
 @media (max-width:900px){.toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
+.grouph{font-family:var(--f-display);font-weight:500;font-size:15px;margin:10px 0 0}
+
+/* неделя */
+.viewseg{margin-bottom:12px}
+.week{display:flex;flex-direction:column;gap:6px}
+.wrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px 10px 12px;min-height:64px;border:1px solid transparent;border-radius:14px;background:var(--surface-2)}
+.wrow:hover{border-color:var(--line)}
+.wrow.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.wd{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.wdn{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.wdd{font-family:var(--f-mono);font-size:22px;font-weight:600;margin:2px 0 1px}
+.wdm{font-size:11px;color:var(--muted)}
+.wrow.today .wdd{color:var(--accent)}
+.wrow.today .wdn{color:var(--accent)}
+.wshift{justify-self:start;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;white-space:nowrap}
+.wshift.none{background:transparent;color:var(--muted);font-weight:500;padding-left:0}
+.winc{font-family:var(--f-mono);font-size:14px;text-align:right;white-space:nowrap}
+.winc b{color:var(--ok);font-weight:600}
+.winc b.ex{color:var(--muted)}
+.winc em{font-family:var(--f-body);font-style:normal;font-size:12px;font-weight:700;color:var(--warn)}
+.weeksum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;padding:12px 4px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.weeksum b{color:var(--ink);font-family:var(--f-mono);font-size:16px}
 </style>
 
 <div class="wrap" id="app">
@@ -387,7 +409,7 @@ button{cursor:pointer}
   </header>
   <div id="banner"></div>
   <main id="view"></main>
-  <footer class="foot">Вопросы, предложения, а также «спасибо» на пиво можете отправить на <button type="button" class="phone" id="phoneBtn" aria-label="Скопировать номер +7(951)456-67-56">+7(951)456-67-56</button><span class="copied" id="phoneOk" role="status" hidden>скопировано</span></footer>
+  <footer class="foot">Вопросы и предложения можно отправить на <button type="button" class="phone" id="phoneBtn" aria-label="Скопировать номер +7(951)456-67-56">+7(951)456-67-56</button><span class="copied" id="phoneOk" role="status" hidden>скопировано</span></footer>
 </div>
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
@@ -455,12 +477,12 @@ function memoCats(){
   return MEMO.map(c=>({id:c.id,name:c.name,price:c.price,norm:c.norm,memo:true,items:[...c.items],
     coefs:[{min:0,k:0.8}, ...c.t.map((m,i)=>({min:m,k:K_STEPS[i]}))]}));
 }
-function extraCats(){ return [{id:'zf',name:'Замена формы',price:710,norm:0,fixed:true,items:[],coefs:[{min:0,k:1}]}]; }
+function extraCats(price=710){ return [1,2,3,4,5,6].map(n=>({id:'zf'+n,name:'Замена формы №'+n,price,norm:0,fixed:true,items:[],coefs:[{min:0,k:1}]})); }
 const SEQ62 = ['M','M','D','D','N','N','O','O'];
 function defaultState(){
   const y=today.getFullYear(), m=today.getMonth();
   const st = {
-    v:6,
+    v:7,
     categories: memoCats().concat(extraCats()),
     schedule:{}, entries:{},
     gen:{preset:'62', custom:[...SEQ62], start:key(y,m,1), from:key(y,m,1), to:keyOf(new Date(y,m+3,0)), keepManual:true},
@@ -650,7 +672,16 @@ function migrate(d){
     }
     st.v = 6;
   }
-  st.categories.forEach(c=>{ if (!Array.isArray(c.items)) c.items=[]; delete c.formula; });
+  if (st.v<7){
+    // «Замена формы» теперь по категориям №1–6, без множителя; цену берём из прежней записи
+    const old = st.categories.find(c=>c.id==='zf');
+    const price = old ? old.price : 710;
+    st.categories = st.categories.filter(c=>c.id!=='zf');
+    const have = new Set(st.categories.map(c=>c.id));
+    extraCats(price).forEach(c=>{ if (!have.has(c.id)) st.categories.push(c); });
+    st.v = 7;
+  }
+  st.categories.forEach(c=>{ if (!Array.isArray(c.items)) c.items=[]; delete c.formula; if (c.fixed) delete c.rate; });
   return st;
 }
 function defaultStateShell(){
@@ -664,6 +695,15 @@ let tab = 'cal';
 let viewY = today.getFullYear(), viewM = today.getMonth();
 let selKey = TODAY;
 let brush = null, multi = false;
+const mondayOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7));
+let wkStart = mondayOf(today);
+let calView = 'week';
+try { const v = localStorage.getItem('smena-view'); if (v==='month'||v==='week') calView = v; } catch(e){}
+function stepWeek(n){
+  wkStart = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate()+7*n);
+  const sel = parseKey(selKey); sel.setDate(sel.getDate()+7*n); selKey = keyOf(sel);
+  const mid = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate()+3); viewY = mid.getFullYear(); viewM = mid.getMonth();
+}
 
 const $view = document.getElementById('view');
 function toast(msg){
@@ -688,6 +728,39 @@ function renderBanner(){
     <span class="row" style="gap:4px;flex-wrap:nowrap;flex:none"><button class="btn primary" data-act="go-sched">Настроить</button><button class="btn ghost" data-act="dismiss-cycle" aria-label="Скрыть напоминание" style="padding:7px 10px">✕</button></span></div>`;
 }
 /* ---------- calendar tab ---------- */
+function calHeader(){
+  let title, isCur;
+  if (calView==='week'){
+    const e = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate()+6);
+    const a = wkStart, sm = MONTHS_GEN[a.getMonth()], em = MONTHS_GEN[e.getMonth()];
+    title = a.getMonth()===e.getMonth() ? `${a.getDate()}–${e.getDate()} ${em}` : `${a.getDate()} ${sm.slice(0,3)} – ${e.getDate()} ${em.slice(0,3)}`;
+    if (e.getFullYear()!==today.getFullYear()) title += ' '+e.getFullYear();
+    isCur = keyOf(a)===keyOf(mondayOf(today)) && selKey===TODAY;
+  } else {
+    title = `${MONTHS[viewM]} ${viewY}`;
+    isCur = viewY===today.getFullYear() && viewM===today.getMonth() && selKey===TODAY;
+  }
+  return `<div class="monthbar"><div class="mleft"><span class="mname"${calView==='week'?' style="text-transform:none"':''}>${title}</span>${isCur?'':'<button class="pill" data-act="today">Сегодня</button>'}</div>
+    <div class="mnav"><button class="iconbtn" data-act="prev" aria-label="${calView==='week'?'Предыдущая неделя':'Предыдущий месяц'}">‹</button><button class="iconbtn" data-act="next" aria-label="${calView==='week'?'Следующая неделя':'Следующий месяц'}">›</button></div></div>
+    <div class="seg viewseg" role="group" aria-label="Вид календаря"><button data-view="week" aria-pressed="${calView==='week'}">Неделя</button><button data-view="month" aria-pressed="${calView==='month'}">Месяц</button></div>`;
+}
+function weekBody(){
+  let rows = '', tot = 0, shifts = 0;
+  for (let i=0;i<7;i++){
+    const d = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate()+i);
+    const k = keyOf(d), sh = S.schedule[k], t = dayTotal(k);
+    tot += t; if (sh && SH[sh.shift].work) shifts++;
+    const need = sh && SH[sh.shift].work && k<=TODAY && !t;
+    const ex = (S.entries[k]||[]).some(e=>e.example);
+    rows += `<button class="wrow${k===TODAY?' today':''}${k===selKey?' sel':''}" data-day="${k}" aria-label="${DOW_FULL[i]}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${sh?', '+SH[sh.shift].name:''}${t?', доход '+money(t):''}">
+      <span class="wd"><span class="wdn">${DOW[i]}</span><span class="wdd">${d.getDate()}</span><span class="wdm">${MONTHS_GEN[d.getMonth()].slice(0,3)}</span></span>
+      ${sh?`<span class="wshift" style="${shDot(sh.shift)}">${SH[sh.shift].name}${sh.manual?' ✎':''}</span>`:'<span class="wshift none">нет смены</span>'}
+      <span class="winc">${t?`<b${ex?' class="ex"':''}>${moneyShort(t)}</b>`:need?'<em>+ внести</em>':''}</span>
+    </button>`;
+  }
+  return `<div class="week">${rows}</div>
+    <div class="weeksum"><span>За неделю</span><span><b>${money(tot)}</b> · смен: ${shifts}</span></div>`;
+}
 function renderCal(){
   const first = new Date(viewY, viewM, 1);
   const lead = (first.getDay()+6)%7;
@@ -712,17 +785,8 @@ function renderCal(){
     </button>`;
   }
   $view.innerHTML = `<div class="grid">
-    <section class="panel">
-      <div class="monthbar">
-        <div class="mleft"><span class="mname">${MONTHS[viewM]} ${viewY}</span>${(viewY===today.getFullYear()&&viewM===today.getMonth()&&selKey===TODAY)?'':'<button class="pill" data-act="today">Сегодня</button>'}</div>
-        <div class="mnav">
-          <button class="iconbtn" data-act="prev" aria-label="Предыдущий месяц">‹</button>
-          <button class="iconbtn" data-act="next" aria-label="Следующий месяц">›</button>
-        </div>
-      </div>
-      <div class="cal">${html}</div>
-      <div class="legend">${SH_ORDER.map(c=>`<span><i style="background:var(--sh-${c})"></i>${SH[c].name}</span>`).join('')}<span>✎ изменено вручную</span></div>
-    </section>
+    <section class="panel">${calHeader()}${calView==='week' ? weekBody() : `<div class="cal">${html}</div>
+      <div class="legend">${SH_ORDER.map(c=>`<span><i style="background:var(--sh-${c})"></i>${SH[c].name}</span>`).join('')}<span>✎ изменено вручную</span></div>`}</section>
     <aside class="side">
       <section class="panel" id="dayPanel">${dayPanelHtml()}</section>
       <section class="panel">${monthSummaryHtml()}</section>
@@ -829,14 +893,15 @@ function openIncome(editId){
     return;
   }
   const existing = editId ? (S.entries[selKey]||[]).find(e=>e.id===editId) : null;
-  if (existing){ const cat = S.categories.find(c=>c.id===existing.cat); if (cat) return incomeStep2(cat, existing, existing.item); }
+  if (existing){ const cat = S.categories.find(c=>c.id===existing.cat) || (existing.fixed ? {id:existing.cat,name:existing.catName,price:existing.price,fixed:true,norm:0,coefs:[{min:0,k:1}]} : null); if (cat) return incomeStep2(cat, existing, existing.item); }
   const dt = parseKey(selKey);
   const mode = S.pickMode==='item' ? 'item' : 'cat';
   const seg = `<div class="seg" role="group" aria-label="Вариант расчёта"><button data-pickmode="cat" aria-pressed="${mode==='cat'}">По категории</button><button data-pickmode="item" aria-pressed="${mode==='item'}">По изделию</button></div>`;
   if (mode==='cat'){
     showModal(`<div class="steps">Шаг 1 из 2 · ${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</div>${seg}
     <h3>Какую категорию сегодня производили?</h3>
-    <div class="catlist">${S.categories.map(c=>`<button class="catbtn" data-pickcat="${c.id}"><b>${esc(c.name)}</b><span class="meta">${c.fixed?nf2.format(c.price)+' ₽ за замену':nf2.format(c.price)+' ₽ · норма '+nf.format(c.norm)+' шт'}</span></button>`).join('')}</div>
+    <div class="catlist">${S.categories.filter(c=>!c.fixed).map(c=>`<button class="catbtn" data-pickcat="${c.id}"><b>${esc(c.name)}</b><span class="meta">${nf2.format(c.price)} ₽ · норма ${nf.format(c.norm)} шт</span></button>`).join('')}
+      ${S.categories.some(c=>c.fixed)?`<button class="catbtn" data-zf><b>Замена формы</b><span class="meta">выбрать категорию ›</span></button>`:''}</div>
     <div class="mact"><button class="btn" data-close>Отмена</button></div>`);
     return;
   }
@@ -856,6 +921,13 @@ function openIncome(editId){
   inp.addEventListener('input', draw);
   inp.addEventListener('keydown', ev=>{ if (ev.key==='Enter'){ const f = list.querySelector('.catbtn'); if (f){ ev.preventDefault(); f.click(); } } });
   draw(); setTimeout(()=>inp.focus(), 30);
+}
+function openZf(){
+  const dt = parseKey(selKey);
+  showModal(`<div class="steps">Шаг 1 из 2 · ${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}</div>
+    <h3>Замена формы: какой категории?</h3>
+    <div class="catlist">${S.categories.filter(c=>c.fixed).map(c=>`<button class="catbtn" data-pickcat="${c.id}"><b>${esc(c.name.replace(/^Замена формы\s*/,'')||c.name)}</b><span class="meta">${nf2.format(c.price)} ₽ за замену</span></button>`).join('')}</div>
+    <div class="mact"><button class="btn" data-act="back-cat">Назад</button><button class="btn" data-close>Отмена</button></div>`);
 }
 function incomeStep2(cat, existing, item){
   showModal(`<div class="steps">Шаг 2 из 2 · ${esc(cat.name)}${item?' · '+esc(item):''}</div>
@@ -963,9 +1035,12 @@ function renderCats(){
       <p class="formula-line">Доход = количество × стоимость × коэффициент × множитель</p>
       <p class="hint">Коэффициент зависит от количества изделий за смену: берётся строка с наибольшим порогом, который вы достигли. Множитель по умолчанию ${RATE}, его можно изменить в каждой категории. Новые цифры применяются к новым записям, а к прошлым дням их применит кнопка «Пересчитать прошлые записи».</p>
     </details>
-    <div class="cats">${S.categories.map(catCard).join('')}
+    <div class="cats">${S.categories.filter(c=>!c.fixed).map(catCard).join('')}
       <button class="addcat" data-act="add-cat">+ Добавить категорию</button>
     </div>
+    ${S.categories.some(c=>c.fixed)?`<h2 class="grouph">Замена формы</h2>
+    <p class="hint" style="margin:-6px 0 0">Оплата за одну замену, без нормы и коэффициента. Цену задайте для каждой категории.</p>
+    <div class="cats">${S.categories.filter(c=>c.fixed).map(catCard).join('')}</div>`:''}
   </div>`;
 }
 function rateBlock(c){
@@ -984,7 +1059,7 @@ function catCard(c){
   if (c.fixed) return `<section class="panel cat" data-cat="${c.id}"><details data-catd="${c.id}" ${openCats.has(c.id)?'open':''}>${head}
     <div class="cbody">${nameF}
     <div class="field"><label class="label" for="p-${c.id}">Оплата за одну замену, ₽</label><input id="p-${c.id}" class="num" inputmode="decimal" data-f="price" value="${c.price}"></div>
-    ${rateBlock(c)}${btns}</div></details></section>`;
+    <div class="hint">Пример: 2 замены → ${money(Math.round(2*c.price*100)/100)}</div>${btns}</div></details></section>`;
   const rows = [...c.coefs].map((r,i)=>({...r,i}));
   return `<section class="panel cat" data-cat="${c.id}"><details data-catd="${c.id}" ${openCats.has(c.id)?'open':''}>${head}
     <div class="cbody">${nameF}
@@ -1104,9 +1179,9 @@ document.addEventListener('click', e=>{
   if (t.matches('[data-overlay]') || t.closest('[data-close]')) { closeModal(); return; }
   const a = t.closest('[data-act]')?.dataset.act;
   if (a){
-    if (a==='prev'){ viewM--; if (viewM<0){viewM=11;viewY--;} }
-    else if (a==='next'){ viewM++; if (viewM>11){viewM=0;viewY++;} }
-    else if (a==='today'){ viewY=today.getFullYear(); viewM=today.getMonth(); selKey=TODAY; }
+    if (a==='prev'){ if (calView==='week') stepWeek(-1); else { viewM--; if (viewM<0){viewM=11;viewY--;} } }
+    else if (a==='next'){ if (calView==='week') stepWeek(1); else { viewM++; if (viewM>11){viewM=0;viewY++;} } }
+    else if (a==='today'){ viewY=today.getFullYear(); viewM=today.getMonth(); selKey=TODAY; wkStart=mondayOf(today); }
     else if (a==='add-income'){ openIncome(); return; }
     else if (a==='back-cat'){ openIncome(); return; }
     else if (a==='go-cats'){ closeModal(); tab='cats'; }
@@ -1145,7 +1220,7 @@ document.addEventListener('click', e=>{
       save();
     }
     selKey = k;
-    const d = parseKey(k); if (d.getMonth()!==viewM){ viewY=d.getFullYear(); viewM=d.getMonth(); }
+    if (calView!=='week'){ const d = parseKey(k); if (d.getMonth()!==viewM){ viewY=d.getFullYear(); viewM=d.getMonth(); } }
     render();
     return;
   }
@@ -1154,6 +1229,12 @@ document.addEventListener('click', e=>{
   const ed = t.closest('[data-edit]'); if (ed){ openIncome(ed.dataset.edit); return; }
   const dl = t.closest('[data-del]');
   if (dl){ S.entries[selKey]=(S.entries[selKey]||[]).filter(x=>x.id!==dl.dataset.del); if(!S.entries[selKey].length) delete S.entries[selKey]; save(); render(); toast('Запись удалена'); return; }
+  const vw = t.closest('[data-view]');
+  if (vw){ calView = vw.dataset.view; try{ localStorage.setItem('smena-view',calView); }catch(_){}
+    const sd = parseKey(selKey);
+    if (calView==='week') wkStart = mondayOf(sd); else { viewY = sd.getFullYear(); viewM = sd.getMonth(); }
+    render(); return; }
+  if (t.closest('[data-zf]')){ openZf(); return; }
   const pm = t.closest('[data-pickmode]'); if (pm){ S.pickMode = pm.dataset.pickmode; save(); openIncome(); return; }
   const pc = t.closest('[data-pickcat]'); if (pc){ incomeStep2(S.categories.find(c=>c.id===pc.dataset.pickcat), null, pc.dataset.item||''); return; }
   const pr = t.closest('[data-preset]'); if (pr){ S.gen.preset = pr.dataset.preset; save(); render(); return; }
