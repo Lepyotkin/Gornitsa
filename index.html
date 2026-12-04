@@ -876,12 +876,30 @@ function scoreItem(q, it){
   if (!hit) return -99;
   return score - 0.15*(it.length-used.size);
 }
-function findItems(query){
-  const q = normTokens(query); if (!q.length) return [];
-  const out = [];
+function itemHistory(){
+  const h = {};
+  for (const k of Object.keys(S.entries)) for (const e of S.entries[k]){
+    const name = e.item || (e.fixed ? e.catName : null); if (!name) continue;
+    const key = e.cat+'|'+name, r = h[key] || (h[key] = {count:0,last:''});
+    r.count++; if (k>r.last) r.last = k;
+  }
+  return h;
+}
+function recentItems(){
+  const hist = itemHistory(), out = [];
   S.categories.forEach(c=>{
     const names = c.fixed ? [c.name] : c.items;
-    names.forEach(n=>{ const sc = scoreItem(q, normTokens(n)); if (sc>0) out.push({cat:c, name:n, sc}); });
+    names.forEach(n=>{ const r = hist[c.id+'|'+n]; if (r) out.push({cat:c, name:n, last:r.last, count:r.count}); });
+  });
+  out.sort((a,b)=> (a.last<b.last?1:a.last>b.last?-1:0) || b.count-a.count);
+  return out.slice(0,8);
+}
+function findItems(query){
+  const q = normTokens(query); if (!q.length) return [];
+  const out = [], hist = itemHistory();
+  S.categories.forEach(c=>{
+    const names = c.fixed ? [c.name] : c.items;
+    names.forEach(n=>{ let sc = scoreItem(q, normTokens(n)); if (sc>0){ const r = hist[c.id+'|'+n]; if (r) sc += 1 + 0.1*Math.min(r.count,5); out.push({cat:c, name:n, sc, used:!!r}); } });
   });
   out.sort((a,b)=>b.sc-a.sc || a.name.length-b.name.length);
   return out.slice(0,8);
@@ -913,9 +931,18 @@ function openIncome(editId){
   const inp = document.getElementById('pickSearch'), list = document.getElementById('pickList');
   const draw = () => {
     const q = inp.value.trim();
-    if (!q){ list.innerHTML = `<div class="empty">Пишите коротко, как в цеху: «ск-24 мв» найдёт «Ск 240 МВ», «жар 26» найдёт «Жаровня 260». Лишние символы можно не вводить.</div>`; return; }
+    const btn = (h,i,meta) => `<button class="catbtn${i===0?' top':''}" data-pickcat="${h.cat.id}" ${h.cat.fixed?'':`data-item="${esc(h.name)}"`}><b>${esc(h.name)}</b><span class="meta">${meta}</span></button>`;
+    const base = h => esc(h.cat.name)+(h.cat.fixed?'':' · '+nf2.format(h.cat.price)+' ₽');
+    if (!q){
+      const rec = recentItems();
+      const hint = `<div class="hint" style="margin-top:6px">Пишите коротко, как в цеху: «ск-24 мв» найдёт «Ск 240 МВ», «жар 26» найдёт «Жаровня 260».</div>`;
+      list.innerHTML = rec.length
+        ? `<div class="label">Вы вносили раньше</div>` + rec.map((h,i)=>btn(h,i,base(h)+' · '+parseKey(h.last).getDate()+' '+MONTHS_GEN[parseKey(h.last).getMonth()].slice(0,3))).join('') + hint
+        : `<div class="empty">Пишите коротко, как в цеху: «ск-24 мв» найдёт «Ск 240 МВ», «жар 26» найдёт «Жаровня 260». Лишние символы можно не вводить.</div>`;
+      return;
+    }
     const hits = findItems(q);
-    list.innerHTML = hits.length ? hits.map((h,i)=>`<button class="catbtn${i===0?' top':''}" data-pickcat="${h.cat.id}" ${h.cat.fixed?'':`data-item="${esc(h.name)}"`}><b>${esc(h.name)}</b><span class="meta">${esc(h.cat.name)}${h.cat.fixed?'':' · '+nf2.format(h.cat.price)+' ₽'}</span></button>`).join('')
+    list.innerHTML = hits.length ? hits.map((h,i)=>btn(h,i,(h.used?'★ ':'')+base(h))).join('')
       : `<div class="empty">Ничего не нашлось. Попробуйте другое написание или выберите вариант «По категории».</div>`;
   };
   inp.addEventListener('input', draw);
